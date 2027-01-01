@@ -38,8 +38,13 @@ def collect(get):
                 item["created"] = created
             updates.append(item)
         updates.sort(key=lambda u: (u["at"], u["state"] == "resolved"))
+        # The API may label an already closed incident "postmortem". The last
+        # operational post must still be a real resolution, checked in validate().
+        state = incident["status"]
+        if state == "postmortem":
+            state = "resolved"
         rows.append(dict(key=incident["id"], created=utc(incident["created_at"]),
-                         state=incident["status"], impact=incident["impact"], updates=updates))
+                         state=state, impact=incident["impact"], updates=updates))
     return sorted(rows, key=lambda row: (row["created"], row["key"]))
 
 
@@ -47,7 +52,8 @@ def validate(rows, stamp, urls):
     if urls != [URL] or len(rows) != 50 or len({r["key"] for r in rows}) != len(rows):
         raise ValueError("Expected a complete window of 50 distinct public incidents")
     for row in rows:
-        if (not re.fullmatch("[a-z0-9]{12}", row["key"])
+        if (set(row) != {"key", "created", "state", "impact", "updates"}
+                or not re.fullmatch("[a-z0-9]{12}", row["key"])
                 or row["state"] not in STATES or instant(row["created"]).date() > stamp
                 or row["impact"] not in {"none", "minor", "major", "critical"}):
             raise ValueError("Unexpected incident metadata")
@@ -55,7 +61,8 @@ def validate(rows, stamp, urls):
         if row["state"] == "resolved" and (not updates or updates[-1]["state"] != "resolved"):
             raise ValueError("Resolved incident lacks a final resolution update")
         for event in updates:
-            if (event["state"] not in STATES or instant(event["at"]).date() > stamp
+            if (set(event) - {"at", "state", "created"} or event["state"] not in STATES
+                    or instant(event["at"]).date() > stamp
                     or instant(event.get("created", event["at"])).date() > stamp):
                 raise ValueError("Unexpected public update")
         if [u["at"] for u in updates] != sorted(u["at"] for u in updates):
