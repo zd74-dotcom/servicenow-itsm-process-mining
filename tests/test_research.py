@@ -82,3 +82,24 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(study.choose(windows, 20), 60)
         self.assertEqual(study.choose(windows, 23), 45)
         self.assertIsNone(study.choose(windows, 5))
+
+    def test_leave_one_out_keeps_survivors_in_the_same_half(self):
+        unit = 60_000
+        windows = [[unit*n] for n in [35, 24, 57, 32, 50, 44]]
+        actual = study.influence(windows,3)
+        # Removing an early case cannot change the three late cases.
+        rates = [study.replay(windows[3:],45)["rate"]]
+        for j in range(3,6):
+            rates.append(study.replay(windows[3:j]+windows[j+1:],45)["rate"])
+        self.assertEqual(actual["trials"],6)
+        self.assertEqual(actual["later_45_min"], min(rates))
+        self.assertEqual(actual["later_45_max"], max(rates))
+        self.assertEqual(study.influence([[unit],[unit]],1)["omissions_without_exposure"], 2)
+
+    def test_baseline_prompt_decision_has_one_influential_case(self):
+        report = study.analyze(archive.read_history()[0]["rows"])
+        for clock in ("display", "created"):
+            saved = report["influence"][clock]["20"]
+            self.assertEqual((saved["trials"], saved["same_choice"]), (47,46))
+            self.assertLess(saved["later_45_min"],20)
+            self.assertGreater(saved["later_45_max"],20)

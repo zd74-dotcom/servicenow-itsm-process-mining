@@ -26,6 +26,12 @@ I split incidents by resolution time at 2026-11-19T16:37:00.866Z. The earlier gr
 
 **Decision rule.** Pick the shortest interval with at most 20 prompts per 100 incident-hours overall and in both halves. This is a proposed workload budget. The higher half at 45 minutes reaches 22.6. Raising the cap to 25 would select 45 minutes. The split is a sensitivity check within a small convenience sample.
 
+## Could one case change the choice?
+
+I removed one incident at a time, holding the original split fixed. The interval stayed the same in **46 of 47** valid replays. The later 45-minute rate ranged from 14.9 to 26.3 per 100 hours. 0 omissions left a group with no exposure.
+
+These replays share most incidents. They measure sensitivity to individual observations and cannot estimate a success probability. Confirm the workload on newly resolved incidents before tightening the timer.
+
 ## Prospective test
 
 1. **Incident communications lead.** Record when the 60-minute reminder would have fired without sending a page. Record timestamps and ownership only. Keep urgent escalation and customer commitments unchanged.

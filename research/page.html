@@ -88,6 +88,7 @@ footer div{display:flex;flex-wrap:wrap;gap:10px 18px}
 <div class="legend"><span><i></i>Earlier incidents</span><span><i></i>Later incidents</span></div>
 <div id="bars" role="group" aria-label="Prompt rate by interval and time period"></div>
 <p class="note" id="chartnote"></p>
+<p class="note" id="stability"></p>
 </div>
 <aside aria-live="polite" aria-atomic="true">
 <div class="tag" id="answer-label">Shortest interval within limit</div>
@@ -173,6 +174,11 @@ function update() {
     cap + " per 100 hours." : "Review the limit before testing a reminder.");
   put("chartnote","The earlier group has " + sample.earlier[0].incidents + " incidents and the later group has " +
     sample.later[0].incidents + ". Each real post resets the timer. No prompt fires on an exact tie.");
+  const stress = d.influence[el("clock").value][String(cap)];
+  put("stability", stress.trials ?
+    "Removing one incident at a time keeps the choice in " + stress.same_choice + " of " + stress.trials +
+    " replays. The later 45-minute rate ranges from " + stress.later_45_min.toFixed(1) +
+    " to " + stress.later_45_max.toFixed(1) + " per 100 hours." : "Too few observations for single-case checks.");
   table(sample.all.map(s=>[s.minutes+" min",s.flagged+" / "+s.incidents,s.exposed,s.prompts]));
   put("footnote","Exposed incidents lasted longer than the interval. A single gap can produce several prompts. Excluded " +
     d.open + " unresolved and " + d.single + " single-post incidents.");

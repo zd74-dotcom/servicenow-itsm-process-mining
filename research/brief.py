@@ -13,6 +13,15 @@ def compose(r):
         f"| {a['minutes']} min | {a['rate']:.1f} | {b['rate']:.1f} | "
         f"{c['prompts']} | {d['prompts']} |"
         for a, b, c, d in zip(*half, display["all"], created["all"]))
+    stress = r["influence"]["display"][str(r["budget"])]
+    if stress["trials"]:
+        stability = (f"I removed one incident at a time, holding the original split fixed. "
+                     f"The interval stayed the same in **{stress['same_choice']} of {stress['trials']}** "
+                     f"valid replays. The later 45-minute rate ranged from {stress['later_45_min']:.1f} "
+                     f"to {stress['later_45_max']:.1f} per 100 hours. "
+                     f"{stress['omissions_without_exposure']} omissions left a group with no exposure.")
+    else:
+        stability = "There is too little exposure to remove a case from either group."
     choice = r["choice"]
     alternative = next(x["minutes"] for x in r["sensitivity"] if x["cap"] == 25)
     trial = (f"Record when the {choice}-minute reminder would have fired without sending a page."
@@ -41,6 +50,12 @@ I split incidents by resolution time at {r['boundary_utc']}. The earlier group c
 {split}
 
 **Decision rule.** Pick the shortest interval with at most {r['budget']} prompts per 100 incident-hours overall and in both halves. This is a proposed workload budget. The higher half at 45 minutes reaches {over:.1f}. Raising the cap to 25 would select {str(alternative) + ' minutes' if alternative else 'no interval'}. The split is a sensitivity check within a small convenience sample.
+
+## Could one case change the choice?
+
+{stability}
+
+These replays share most incidents. They measure sensitivity to individual observations and cannot estimate a success probability. Confirm the workload on newly resolved incidents before tightening the timer.
 
 ## Prospective test
 
