@@ -1,0 +1,14 @@
+source_lane,target_lane,handoff_label,handoff_count,unique_tickets,rework_count,median_prior_dwell_hrs,mean_prior_dwell_hrs,pct_of_tickets
+Service Desk / Intake (L1),Support Groups (L2/L3),Service Desk / Intake (L1) -> Support Groups (L2/L3),15395,15394,0,0.3333333333333333,22.514208076215223,61.78
+Support Groups (L2/L3),Support Groups (L2/L3),Support Groups (L2/L3) (Group Reassignment Loop),10108,5209,6,0.7,33.50738688827332,20.9
+End User / Caller,Support Groups (L2/L3),End User / Caller -> Support Groups (L2/L3),5798,5436,0,7.941666666666666,98.60527480740485,21.82
+Support Groups (L2/L3),End User / Caller,Support Groups (L2/L3) -> End User / Caller,4654,4362,2,0.05,21.48913479444206,17.51
+End User / Caller,End User / Caller,End User / Caller (Group Reassignment Loop),1121,656,0,0.9,57.01458519179304,2.63
+Service Desk / Intake (L1),End User / Caller,Service Desk / Intake (L1) -> End User / Caller,918,918,0,0.23333333333333334,17.11230936819172,3.68
+External Vendor / Problem Mgmt,Support Groups (L2/L3),External Vendor / Problem Mgmt -> Support Groups (L2/L3),443,434,0,39.21666666666667,316.8326937547028,1.74
+Support Groups (L2/L3),External Vendor / Problem Mgmt,Support Groups (L2/L3) -> External Vendor / Problem Mgmt,383,377,0,0.85,146.616318537859,1.51
+External Vendor / Problem Mgmt,External Vendor / Problem Mgmt,External Vendor / Problem Mgmt (Group Reassignment Loop),140,113,0,101.35833333333333,361.87714285714287,0.45
+External Vendor / Problem Mgmt,End User / Caller,External Vendor / Problem Mgmt -> End User / Caller,87,86,0,43.55,297.00651340996166,0.35
+Service Desk / Intake (L1),External Vendor / Problem Mgmt,Service Desk / Intake (L1) -> External Vendor / Problem Mgmt,85,85,0,1.1666666666666667,359.0537254901961,0.34
+End User / Caller,External Vendor / Problem Mgmt,End User / Caller -> External Vendor / Problem Mgmt,54,52,0,3.691666666666667,135.35524691358026,0.21
+Support Groups (L2/L3),Service Desk / Intake (L1),Support Groups (L2/L3) -> Service Desk / Intake (L1),1,1,1,0.0,0.0,0.0

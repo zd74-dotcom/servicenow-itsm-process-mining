@@ -1,0 +1,8 @@
+column,component,value_type,total_hours,mean_hrs_all_tickets,share_of_cycle_time_pct,tickets_affected,incidence_pct,median_hrs_when_triggered,mean_hrs_when_triggered
+hrs_active_first_pass,Active (First-Pass),Recorded Active,1383019.6,59.2,33.23,14680,62.84,3.17,94.21
+hrs_new,New (Intake Queue),Queue,1086038.2,46.49,26.09,16367,70.06,3.25,66.36
+hrs_awaiting_user,Awaiting User Info,Recorded wait,1214714.7,52.0,29.18,5417,23.19,95.78,224.24
+hrs_awaiting_vendor,Awaiting Vendor,Recorded wait,268425.6,11.49,6.45,253,1.08,623.45,1060.97
+hrs_awaiting_other,Awaiting Problem/Evidence,Recorded wait,105220.2,4.5,2.53,260,1.11,108.37,404.69
+hrs_rework,Rework,Post-resolution operational states,49831.0,2.13,1.2,273,1.17,43.13,182.53
+hrs_administrative,Administrative / unknown,Terminal or uncertain,55195.2,2.36,1.33,829,3.55,0.98,66.58

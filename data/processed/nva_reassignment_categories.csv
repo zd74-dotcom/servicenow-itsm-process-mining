@@ -1,0 +1,13 @@
+category,ticket_count,pct_reassigned_2plus,mean_reassignments,median_cycle_hrs,sla_breach_pct
+Category 13,114,58.77,2.33,50.98,39.47
+Category 40,667,51.12,2.14,96.97,76.61
+Category 23,1063,37.72,1.79,45.32,47.51
+Category 34,496,36.49,1.66,406.08,66.94
+Category 43,163,31.9,1.35,23.35,39.26
+Category 57,908,28.41,1.24,37.19,38.99
+Category 44,325,26.15,1.21,27.65,49.85
+Category 19,220,25.91,1.1,51.67,50.45
+Category 20,952,24.47,1.05,2.74,26.05
+Category 61,805,23.23,1.22,95.48,53.17
+Category 53,2566,22.72,1.0,27.12,37.96
+Category 26,2977,21.23,1.02,4.08,31.0

@@ -1,0 +1,85 @@
+{
+  "raw_rows": 141712,
+  "raw_columns": 36,
+  "unique_tickets": 24918,
+  "anomalous_state_minus_100_rows": 5,
+  "duplicate_number_sys_mod_count": 5,
+  "timestamp_parse_quality": {
+    "opened_at": {
+      "non_null": 141712,
+      "missing": 0,
+      "fallback_parsed": 0,
+      "failed_parse": 0
+    },
+    "sys_created_at": {
+      "non_null": 88636,
+      "missing": 53076,
+      "fallback_parsed": 0,
+      "failed_parse": 0
+    },
+    "sys_updated_at": {
+      "non_null": 141712,
+      "missing": 0,
+      "fallback_parsed": 0,
+      "failed_parse": 0
+    },
+    "resolved_at": {
+      "non_null": 138571,
+      "missing": 3141,
+      "fallback_parsed": 0,
+      "failed_parse": 0
+    },
+    "closed_at": {
+      "non_null": 141712,
+      "missing": 0,
+      "fallback_parsed": 0,
+      "failed_parse": 0
+    }
+  },
+  "top_missing_pct": {
+    "caused_by": 99.98,
+    "vendor": 99.83,
+    "cmdb_ci": 99.69,
+    "rfc": 99.3,
+    "problem_id": 98.38,
+    "sys_created_by": 37.45,
+    "sys_created_at": 37.45,
+    "u_symptom": 23.26,
+    "assigned_to": 19.4,
+    "assignment_group": 10.03,
+    "opened_by": 3.41,
+    "resolved_at": 2.22
+  },
+  "date_range_opened_min": "2016-02-29 01:16:00",
+  "date_range_opened_max": "2017-02-16 14:17:00",
+  "date_range_updated_max": "2017-02-18 15:00:00",
+  "unique_assignment_groups": 78,
+  "unique_assigned_to": 234,
+  "unique_vendors": 4,
+  "valid_resolved_tickets": 23362,
+  "excluded_missing_resolved_at": 1556,
+  "excluded_negative_cycle_time": 0,
+  "zero_cycle_time_tickets": 39,
+  "made_sla_final_vs_all_match_rate": 1.0,
+  "dwell_invariant_max_abs_diff_hrs": 0.0,
+  "dwell_invariant_pass_pct": 100.0,
+  "dwell_invariant_violations_gt_1e4": 0,
+  "auto_close_lag_median_hrs": 120.55,
+  "auto_close_lag_mean_hrs": 147.18,
+  "reopened_tickets_count": 274,
+  "reopened_rate_pct": 1.17,
+  "group_transfer_tickets": 9571,
+  "group_transfer_pct": 40.97,
+  "partial_group_records": 3848,
+  "no_known_group": 372,
+  "first_pass_no_active": 0,
+  "user_wait_pct": 29.18,
+  "new_pct": 26.09,
+  "external_wait_pct": 8.98,
+  "phone_pct": 99.06,
+  "reassigned_tickets_count": 11359,
+  "reassigned_rate_pct": 48.62,
+  "sla_breach_tickets_count": 8930,
+  "sla_breach_rate_pct": 38.22,
+  "fgr_rate_pct": 51.12
+}

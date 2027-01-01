@@ -1,0 +1,51 @@
+source_state,target_state,transition_type,transition_count,unique_tickets,mean_dwell_hrs,median_dwell_hrs,total_dwell_hrs,pct_of_tickets
+Resolved,Closed,Forward Progress,24916,24904,0.06,0.0,1546.8,99.94
+Active,Active,Self-Update,22728,8476,38.38,1.62,872242.2,34.02
+New,New,Self-Update,20009,8783,24.71,0.68,494408.1,35.25
+Active,Resolved,Forward Progress,12048,11916,33.96,0.15,409118.9,47.82
+Awaiting User Info,Awaiting User Info,Self-Update,8790,3511,74.11,19.71,651426.3,14.09
+New,Active,Forward Progress,7936,7936,29.2,0.93,231723.6,31.85
+New,Resolved,Forward Progress,6347,6347,45.67,0.35,289856.4,25.47
+Awaiting User Info,Resolved,Other Transition,4657,4623,110.97,14.2,516772.2,18.55
+Active,Awaiting User Info,Waiting Handoff,3629,3400,23.38,0.05,84831.7,13.64
+New,Awaiting User Info,Waiting Handoff,1944,1944,15.91,0.18,30931.5,7.8
+Awaiting User Info,Active,Resume from Wait,1140,1044,48.19,4.17,54941.2,4.19
+Resolved,Resolved,Self-Update,515,438,85.16,0.83,43857.6,1.76
+Awaiting Vendor,Awaiting Vendor,Self-Update,438,194,364.14,101.36,159491.4,0.78
+Resolved,Active,Rework Loop,317,262,19.24,2.73,6098.3,1.05
+Awaiting Problem,Awaiting Problem,Self-Update,208,112,158.91,22.61,33054.0,0.45
+Awaiting Vendor,Resolved,Other Transition,191,190,382.14,42.1,72989.0,0.76
+Active,Awaiting Vendor,Waiting Handoff,160,159,280.37,2.39,44858.7,0.64
+Awaiting Problem,Resolved,Other Transition,155,155,214.66,39.22,33272.0,0.62
+Active,Awaiting Problem,Waiting Handoff,146,144,23.11,0.08,3373.8,0.58
+New,Awaiting Vendor,Waiting Handoff,81,81,453.42,0.05,36727.3,0.33
+New,Awaiting Problem,Waiting Handoff,75,75,19.54,2.12,1465.8,0.3
+Awaiting Problem,Awaiting User Info,Waiting Handoff,57,56,358.97,76.3,20461.3,0.22
+Closed,Closed,Self-Update,55,46,0.7,0.0,38.8,0.18
+Awaiting Vendor,Active,Resume from Wait,42,41,554.2,155.85,23276.3,0.16
+Awaiting Problem,Active,Resume from Wait,36,34,42.29,7.41,1522.6,0.14
+Awaiting Vendor,Awaiting User Info,Waiting Handoff,26,26,166.15,0.05,4320.0,0.1
+Awaiting User Info,Awaiting Problem,Waiting Handoff,25,25,101.14,51.33,2528.6,0.1
+Awaiting User Info,Awaiting Vendor,Waiting Handoff,21,21,33.0,0.03,693.1,0.08
+Awaiting Evidence,Resolved,Other Transition,17,17,546.86,164.55,9296.6,0.07
+Awaiting Evidence,Awaiting Evidence,Self-Update,14,7,84.26,13.13,1179.7,0.03
+New,Closed,Forward Progress,12,12,0.0,0.0,0.0,0.05
+Closed,Active,Other Transition,12,12,292.44,118.3,3509.3,0.05
+Awaiting Vendor,Awaiting Evidence,Waiting Handoff,9,7,1168.48,960.9,10516.3,0.03
+Awaiting User Info,Awaiting Evidence,Waiting Handoff,8,7,510.94,39.78,4087.5,0.03
+Awaiting Evidence,Awaiting Vendor,Waiting Handoff,4,2,201.12,193.73,804.5,0.01
+Unknown/System,Unknown/System,Self-Update,3,2,48.07,0.1,144.2,0.01
+Active,Awaiting Evidence,Waiting Handoff,3,3,56.02,23.52,168.1,0.01
+Awaiting Problem,Awaiting Vendor,Waiting Handoff,3,3,8.23,1.05,24.7,0.01
+New,Awaiting Evidence,Waiting Handoff,2,2,23.86,23.86,47.7,0.01
+Resolved,Awaiting User Info,Rework Loop,2,2,0.09,0.09,0.2,0.01
+Awaiting Problem,Awaiting Evidence,Waiting Handoff,2,2,2307.26,2307.26,4614.5,0.01
+Unknown/System,Resolved,Other Transition,2,2,0.01,0.01,0.0,0.01
+Awaiting Evidence,Active,Resume from Wait,2,2,0.21,0.21,0.4,0.01
+Active,Closed,Forward Progress,1,1,0.0,0.0,0.0,0.0
+Awaiting Vendor,Awaiting Problem,Waiting Handoff,1,1,331.12,331.12,331.1,0.0
+Awaiting User Info,Closed,Other Transition,1,1,0.0,0.0,0.0,0.0
+Active,Unknown/System,Other Transition,1,1,0.03,0.03,0.0,0.0
+New,Unknown/System,Other Transition,1,1,877.88,877.88,877.9,0.0
+Resolved,New,Rework Loop,1,1,0.0,0.0,0.0,0.0
+Awaiting Evidence,Awaiting User Info,Waiting Handoff,1,1,1014.45,1014.45,1014.4,0.0
