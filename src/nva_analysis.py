@@ -1,4 +1,4 @@
-"""Non-Value-Added (NVA) waste quantification: ping-pong, rework loops, and waiting waste."""
+"""Recorded resolution states, reassignment patterns and rework."""
 from typing import Any, Dict
 
 import numpy as np
@@ -151,14 +151,15 @@ def analyze_rework_loops(valid: pd.DataFrame) -> Dict[str, Any]:
 
 
 def analyze_waiting_waste(valid: pd.DataFrame) -> Dict[str, Any]:
-    """Decompose total cycle time into Value-Added vs. Non-Value-Added wait/queue buckets."""
+    """Allocate elapsed time to seven mutually exclusive recorded-state buckets."""
     bucket_map = [
-        ("hrs_active_first_pass", "Active (First-Pass)", "Value-Added"),
-        ("hrs_new", "New (Intake Queue)", "Non-Value-Added (Queue)"),
-        ("hrs_awaiting_user", "Awaiting User Info", "Non-Value-Added (Wait)"),
-        ("hrs_awaiting_vendor", "Awaiting Vendor", "Non-Value-Added (Wait)"),
-        ("hrs_awaiting_other", "Awaiting Problem/Evidence", "Non-Value-Added (Wait)"),
-        ("hrs_rework", "Rework (Post-Resolved)", "Non-Value-Added (Rework)"),
+        ("hrs_active_first_pass", "Active (First-Pass)", "Recorded Active"),
+        ("hrs_new", "New (Intake Queue)", "Queue"),
+        ("hrs_awaiting_user", "Awaiting User Info", "Recorded wait"),
+        ("hrs_awaiting_vendor", "Awaiting Vendor", "Recorded wait"),
+        ("hrs_awaiting_other", "Awaiting Problem/Evidence", "Recorded wait"),
+        ("hrs_rework", "Rework", "Post-resolution operational states"),
+        ("hrs_administrative", "Administrative / unknown", "Terminal or uncertain"),
     ]
     total_cycle_hrs = float(valid["cycle_time_hrs"].sum())
     n_tickets = max(int(len(valid)), 1)
@@ -202,6 +203,8 @@ def analyze_waiting_waste(valid: pd.DataFrame) -> Dict[str, Any]:
                 "pce_first_pass_pct": round(float(sub["hrs_active_first_pass"].sum() / p_tot * 100.0), 2),
                 "pct_awaiting_user": round(float(sub["hrs_awaiting_user"].sum() / p_tot * 100.0), 2),
                 "pct_awaiting_vendor": round(float(sub["hrs_awaiting_vendor"].sum() / p_tot * 100.0), 2),
+                "pct_awaiting_other": round(float(sub["hrs_awaiting_other"].sum() / p_tot * 100.0), 2),
+                "pct_administrative": round(float(sub["hrs_administrative"].sum() / p_tot * 100.0), 2),
                 "pct_new_queue": round(float(sub["hrs_new"].sum() / p_tot * 100.0), 2),
                 "pct_rework": round(float(sub["hrs_rework"].sum() / p_tot * 100.0), 2),
                 "sla_breach_pct": round(float(sub["sla_breached"].mean() * 100.0), 2),
@@ -236,7 +239,10 @@ def analyze_waiting_waste(valid: pd.DataFrame) -> Dict[str, Any]:
         "wait_state_impact": wait_impact,
         "pce_first_pass_pct": round(pce_overall_first_pass, 2),
         "pce_active_total_pct": round(pce_overall_active_total, 2),
-        "nva_share_pct": round(100.0 - pce_overall_first_pass, 2),
+        "nonfirst_pass_pct": round(100.0 - pce_overall_first_pass, 2),
+        "queue_wait_rework_pct": round(float(
+            (valid["hrs_new"] + valid["hrs_waiting_total"] + valid["hrs_rework"]).sum()
+            / total_cycle_hrs * 100.0), 2),
         "total_cycle_hrs": round(total_cycle_hrs, 1),
     }
 

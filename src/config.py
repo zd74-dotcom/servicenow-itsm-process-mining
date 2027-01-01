@@ -27,7 +27,7 @@ BOOL_COLS: List[str] = ["active", "made_sla", "knowledge"]
 
 WAITING_USER_STATES: Set[str] = {"Awaiting User Info"}
 WAITING_VENDOR_STATES: Set[str] = {"Awaiting Vendor"}
-WAITING_OTHER_STATES: Set[str] = {"Awaiting Problem", "Awaiting Evidence", "Unknown/System"}
+WAITING_OTHER_STATES: Set[str] = {"Awaiting Problem", "Awaiting Evidence"}
 WAITING_STATES: Set[str] = WAITING_USER_STATES | WAITING_VENDOR_STATES | WAITING_OTHER_STATES
 ACTIVE_STATES: Set[str] = {"Active"}
 INTAKE_STATES: Set[str] = {"New"}
@@ -59,30 +59,30 @@ REDESIGN_SCENARIOS: List[Dict[str, object]] = [
         "user_wait_reduction": 0.0,
         "vendor_wait_reduction": 0.0,
         "rework_reduction": 0.0,
-        "description": "Current observed ServiceNow resolution process.",
+        "description": "Recorded elapsed time in this historical incident log.",
     },
     {
-        "name": "Lever 1: Auto-Routing (Cap <= 1)",
+        "name": "Routing review",
         "key": "lever_routing",
         "max_reassignments": 1,
         "routing_capture_eff": 0.80,
         "user_wait_reduction": 0.0,
         "vendor_wait_reduction": 0.0,
         "rework_reduction": 0.0,
-        "description": "ML/rule-based intake routing capping reassignments at <= 1 (80% capture of excess misrouting wait).",
+        "description": "Reduce eligible pre-final-group queue and other waiting time above one reassignment, with 80% capture.",
     },
     {
-        "name": "Lever 2: User Follow-Up Nudges",
+        "name": "User reminder after 24h",
         "key": "lever_user_nudge",
         "max_reassignments": None,
         "routing_capture_eff": 0.0,
         "user_wait_reduction": 0.40,
         "vendor_wait_reduction": 0.0,
         "rework_reduction": 0.0,
-        "description": "Automated intake checklists & 24h/48h user follow-up nudges reducing Awaiting User Info wait by 40%.",
+        "description": "Model 40% less remaining time after hour 24 of each uninterrupted user wait.",
     },
     {
-        "name": "Lever 3: Vendor SLA Escalation",
+        "name": "Vendor escalation",
         "key": "lever_vendor",
         "max_reassignments": None,
         "routing_capture_eff": 0.0,
@@ -92,7 +92,7 @@ REDESIGN_SCENARIOS: List[Dict[str, object]] = [
         "description": "Automated vendor SLA alerts & escalation reducing Awaiting Vendor wait by 25%.",
     },
     {
-        "name": "Lever 4: Resolution QA Gate",
+        "name": "Rework review",
         "key": "lever_rework",
         "max_reassignments": None,
         "routing_capture_eff": 0.0,
@@ -102,34 +102,34 @@ REDESIGN_SCENARIOS: List[Dict[str, object]] = [
         "description": "Pre-closure QA checklist & KB article link requirement reducing rework loop time by 35%.",
     },
     {
-        "name": "Combined: Conservative",
+        "name": "Combined conservative",
         "key": "combined_conservative",
         "max_reassignments": 1,
         "routing_capture_eff": 0.60,
         "user_wait_reduction": 0.25,
         "vendor_wait_reduction": 0.15,
         "rework_reduction": 0.20,
-        "description": "Low-end adoption across all 4 workflow levers.",
+        "description": "Lower assumed reductions across four stages.",
     },
     {
-        "name": "Combined: Base (Recommended)",
+        "name": "Combined base",
         "key": "combined_base",
         "max_reassignments": 1,
         "routing_capture_eff": 0.80,
         "user_wait_reduction": 0.40,
         "vendor_wait_reduction": 0.25,
         "rework_reduction": 0.35,
-        "description": "Target rollout across intake routing, user nudges, vendor escalations, and QA gate.",
+        "description": "Combine four assumed changes across the full historical cohort.",
     },
     {
-        "name": "Combined: Optimistic",
+        "name": "Combined optimistic",
         "key": "combined_optimistic",
         "max_reassignments": 1,
         "routing_capture_eff": 0.95,
         "user_wait_reduction": 0.55,
         "vendor_wait_reduction": 0.35,
         "rework_reduction": 0.50,
-        "description": "High-maturity automation & full SOP adherence across all 4 levers.",
+        "description": "Upper sensitivity case across four stages.",
     },
 ]
 

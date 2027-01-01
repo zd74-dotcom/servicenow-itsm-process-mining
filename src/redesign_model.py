@@ -1,16 +1,16 @@
 """Cycle-time econometric regression & counterfactual workflow redesign model."""
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 
-from .config import DATA_PROCESSED_DIR, PRIORITY_ORDER, REDESIGN_SCENARIOS, ensure_dirs
+from .config import DATA_PROCESSED_DIR, REDESIGN_SCENARIOS, ensure_dirs
 
 
 def fit_cycle_time_regressions(valid: pd.DataFrame) -> Dict[str, Any]:
-    """Fit controlled OLS & Log-Linear regressions isolating NVA drivers of cycle time."""
+    """Describe adjusted associations. The audit log does not identify causal effects."""
     df = valid.copy()
     df["has_awaiting_user"] = df["visited_awaiting_user"].astype(int)
     df["has_awaiting_vendor"] = df["visited_awaiting_vendor"].astype(int)
@@ -91,51 +91,34 @@ def apply_redesign_to_tickets(
     vendor_wait_reduction: float,
     rework_reduction: float,
 ) -> np.ndarray:
-    """Compute counterfactual redesigned cycle_time_hrs for every ticket (strictly additive & bounded).
+    """Subtract disjoint eligible intervals, preserving protected hours on every ticket."""
+    for fraction in (routing_capture_eff, user_wait_reduction, vendor_wait_reduction, rework_reduction):
+        if not np.isfinite(fraction) or not 0 <= fraction <= 1:
+            raise ValueError("Reduction fractions must be finite and in [0, 1]")
+    if max_reassignments is not None and (
+        not isinstance(max_reassignments, (int, np.integer)) or max_reassignments < 0
+    ):
+        raise ValueError("Use a nonnegative integer reassignment cap or None")
 
-    Key anti-double-counting safeguard:
-      Misrouting wait (`hrs_misrouting_wait`) overlaps in time with `hrs_new`, `hrs_active_first_pass`,
-      `hrs_awaiting_*`, and `hrs_rework`. To prevent double-counting savings when combining levers:
-        1. First reduce `hrs_awaiting_user`, `hrs_awaiting_vendor`, and `hrs_rework` directly.
-        2. Reduce the remaining *unreduced* portion of excess misrouting wait (excess over `max_reassignments`
-           capped proportionally by `(reassignment_count - max_reassignments) / reassignment_count * routing_capture_eff`),
-           strictly capping total savings so redesigned cycle time NEVER falls below observed
-           `hrs_active_first_pass` (the ticket's core value-added work floor).
-    """
-    ct = valid["cycle_time_hrs"].values.astype(float)
-    va_floor = valid["hrs_active_first_pass"].values.astype(float)
-
-    u_wait = valid["hrs_awaiting_user"].values.astype(float)
-    v_wait = valid["hrs_awaiting_vendor"].values.astype(float)
-    rw_wait = valid["hrs_rework"].values.astype(float)
-    misroute = valid["hrs_misrouting_wait"].values.astype(float)
-    re_cnt = valid["reassignment_count"].values.astype(float)
-
-    # Step 1: direct wait & rework savings
-    save_user = u_wait * float(user_wait_reduction)
-    save_vendor = v_wait * float(vendor_wait_reduction)
-    save_rework = rw_wait * float(rework_reduction)
-    direct_savings = save_user + save_vendor + save_rework
-
-    # Step 2: incremental excess misrouting savings (non-overlapping safeguard)
-    save_routing = np.zeros_like(ct)
-    if max_reassignments is not None and routing_capture_eff > 0:
-        excess_ratio = np.where(
-            re_cnt > max_reassignments,
-            (re_cnt - float(max_reassignments)) / np.maximum(re_cnt, 1.0),
-            0.0,
-        )
-        # Scale down misrouting pool only by the share of wait not already saved directly
-        nva_pool = np.maximum(ct - va_floor, 0.0)
-        rem_ratio = np.zeros_like(nva_pool)
-        np.divide(nva_pool - direct_savings, nva_pool, out=rem_ratio, where=nva_pool > 0)
-        remaining_share = np.clip(rem_ratio, 0.0, 1.0)
-        raw_routing_save = misroute * excess_ratio * float(routing_capture_eff)
-        save_routing = raw_routing_save * remaining_share
-
-    total_savings = np.minimum(direct_savings + save_routing, np.maximum(ct - va_floor, 0.0))
-    redesigned = np.clip(ct - total_savings, va_floor, ct)
-    return redesigned
+    elapsed = valid.cycle_time_hrs.to_numpy(dtype=float)
+    count = valid.reassignment_count.to_numpy(dtype=float)
+    excess = np.zeros_like(count) if max_reassignments is None else (
+        np.maximum(count - max_reassignments, 0.0) / np.maximum(count, 1.0)
+    )
+    # Routing includes only observed pre-final New and other waiting intervals.
+    # Reminders use the tail of each uninterrupted wait after its first 24 hours.
+    saved = (
+        valid.routing_eligible_hrs.to_numpy() * excess * routing_capture_eff
+        + valid.reminder_eligible_hrs.to_numpy() * user_wait_reduction
+        + valid.hrs_awaiting_vendor.to_numpy() * vendor_wait_reduction
+        + valid.hrs_rework.to_numpy() * rework_reduction
+    )
+    protected = (valid.hrs_active_first_pass + valid.hrs_administrative
+                 + valid.hrs_awaiting_user - valid.reminder_eligible_hrs).to_numpy()
+    if (np.any(saved < -1e-8) or not np.isfinite(saved).all()
+            or np.any(elapsed - saved < protected - 1e-8)):
+        raise ValueError("Overlapping or invalid eligible hours")
+    return np.maximum(elapsed - saved, 0.0)
 
 
 def _bootstrap_reduction_ci(
@@ -193,20 +176,6 @@ def _bootstrap_reduction_ci(
     }
 
 
-def _estimate_sla_thresholds(valid: pd.DataFrame) -> Dict[str, float]:
-    """Infer empirical SLA target threshold (hrs) per priority from made_sla==True P95."""
-    thresholds: Dict[str, float] = {}
-    for p in PRIORITY_ORDER:
-        met = valid.loc[(valid["priority"] == p) & (valid["made_sla"]), "cycle_time_hrs"]
-        if len(met) >= 10:
-            thresholds[p] = float(met.quantile(0.95))
-        else:
-            # Fallback to breached P10 or conservative ServiceNow standard hours
-            defaults = {"1 - Critical": 4.0, "2 - High": 12.0, "3 - Moderate": 72.0, "4 - Low": 120.0}
-            thresholds[p] = defaults.get(p, 72.0)
-    return thresholds
-
-
 def run_redesign_model(
     tickets: pd.DataFrame,
     n_boot: int = 1000,
@@ -218,14 +187,6 @@ def run_redesign_model(
 
     regression_summary = fit_cycle_time_regressions(valid)
     baseline = valid["cycle_time_hrs"].values.astype(float)
-    sla_thresholds = _estimate_sla_thresholds(valid)
-    ticket_sla_thresh = valid["priority"].map(sla_thresholds).fillna(72.0).values.astype(float)
-    sla_breached_arr = valid["sla_breached"].values.astype(bool)
-
-    # Annualization factor from actual observation span
-    obs_days = max((valid["opened_at"].max() - valid["opened_at"].min()).days, 1)
-    annual_factor = 365.25 / float(obs_days)
-
     rows: List[Dict[str, Any]] = []
     for i, sc in enumerate(REDESIGN_SCENARIOS):
         redesigned = apply_redesign_to_tickets(
@@ -238,14 +199,6 @@ def run_redesign_model(
         )
         ci = _bootstrap_reduction_ci(baseline, redesigned, n_boot=n_boot, seed=42 + i)
         hrs_saved_total = float(np.sum(baseline - redesigned))
-        hrs_saved_annual = hrs_saved_total * annual_factor
-
-        # Estimated SLA breaches avoided: previously breached tickets dropping below priority threshold
-        flipped_to_met = int(np.sum(sla_breached_arr & (baseline > ticket_sla_thresh) & (redesigned <= ticket_sla_thresh)))
-        new_breach_count = int(np.sum(sla_breached_arr)) - flipped_to_met
-        base_breach_pct = float(np.mean(sla_breached_arr) * 100.0)
-        new_breach_pct = float(new_breach_count / len(valid) * 100.0)
-
         rows.append(
             {
                 "key": sc["key"],
@@ -261,11 +214,6 @@ def run_redesign_model(
                 "pct_median_ci_low": ci["pct_median_low"],
                 "pct_median_ci_high": ci["pct_median_high"],
                 "total_hrs_saved": round(hrs_saved_total, 1),
-                "annualized_hrs_saved": round(hrs_saved_annual, 1),
-                "annualized_wait_yr_equiv": round(hrs_saved_annual / 8760.0, 2),
-                "est_sla_breach_pct": round(new_breach_pct, 2),
-                "est_sla_pp_reduction": round(base_breach_pct - new_breach_pct, 2),
-                "est_breaches_avoided": flipped_to_met,
             }
         )
 
@@ -277,63 +225,27 @@ def run_redesign_model(
     re1_mean = float(valid.loc[valid["reassignment_count"] == 1, "cycle_time_hrs"].mean())
     re2_mean = float(valid.loc[valid["reassignment_count"] >= 2, "cycle_time_hrs"].mean())
 
-    # Fine micro-cohorts by (re_k, misroute_share_bin, direct_share_bin) to avoid Jensen's inequality bias
-    # in the real-time browser JS simulator (matches Python within <= 0.006 pp across standard scenarios)
-    sim_df = valid[[
-        "reassignment_count", "cycle_time_hrs",
-        "hrs_active_first_pass", "hrs_awaiting_user", "hrs_awaiting_vendor",
-        "hrs_rework", "hrs_misrouting_wait", "sla_breached",
-    ]].copy()
-    nva_arr = np.maximum(sim_df["cycle_time_hrs"].values - sim_df["hrs_active_first_pass"].values, 0.0)
-    re_arr = sim_df["reassignment_count"].values.astype(int)
-    ms_arr = sim_df["hrs_misrouting_wait"].values
-    dir_arr = (
-        sim_df["hrs_awaiting_user"].values
-        + sim_df["hrs_awaiting_vendor"].values
-        + sim_df["hrs_rework"].values
-    )
-    linear_mask = (re_arr == 0) | (ms_arr == 0.0) | (nva_arr <= 0.0)
-    mr_ratio = np.divide(ms_arr, nva_arr, out=np.zeros_like(ms_arr), where=nva_arr > 0.0)
-    dr_ratio = np.divide(dir_arr, nva_arr, out=np.zeros_like(dir_arr), where=nva_arr > 0.0)
-    sim_df["re_k"] = np.where(linear_mask, 0, np.minimum(re_arr, 11))
-    sim_df["m_k"] = np.where(
-        linear_mask,
-        0,
-        np.digitize(mr_ratio, [0.25, 0.5, 0.75, 1.0, 1.5, 2.5, 5.0], right=True) + 1,
-    )
-    sim_df["d_k"] = np.where(
-        linear_mask,
-        0,
-        np.where(dr_ratio == 0.0, 0, np.where(dr_ratio <= 0.33, 1, np.where(dr_ratio <= 0.67, 2, 3))),
-    )
-    sim_agg = (
-        sim_df.groupby(["re_k", "m_k", "d_k"], as_index=False)
-        .agg(
-            n=("cycle_time_hrs", "count"),
-            sum_ct=("cycle_time_hrs", "sum"),
-            sum_va=("hrs_active_first_pass", "sum"),
-            sum_user=("hrs_awaiting_user", "sum"),
-            sum_vendor=("hrs_awaiting_vendor", "sum"),
-            sum_rework=("hrs_rework", "sum"),
-            sum_misroute=("hrs_misrouting_wait", "sum"),
-            sum_breach=("sla_breached", "sum"),
-            avg_re=("reassignment_count", "mean"),
-        )
+    # The model is linear conditional on the exact counter. Its mean can be
+    # reconstructed from these aggregates without exposing ticket-level data.
+    sim_agg = valid.groupby("reassignment_count", as_index=False).agg(
+        n=("cycle_time_hrs", "size"),
+        sum_ct=("cycle_time_hrs", "sum"),
+        sum_user=("reminder_eligible_hrs", "sum"),
+        sum_vendor=("hrs_awaiting_vendor", "sum"),
+        sum_rework=("hrs_rework", "sum"),
+        sum_routing=("routing_eligible_hrs", "sum"),
     )
 
     result = {
         "scenarios": scenarios_df,
         "regression_summary": regression_summary,
-        "sla_thresholds_hrs": {k: round(v, 2) for k, v in sla_thresholds.items()},
-        "observation_days": int(obs_days),
-        "annualization_factor": round(annual_factor, 4),
         "empirical_crosscheck": {
             "reassignment_1_median_hrs": round(re1_med, 2),
             "reassignment_2plus_median_hrs": round(re2_med, 2),
             "reassignment_1_mean_hrs": round(re1_mean, 2),
             "reassignment_2plus_mean_hrs": round(re2_mean, 2),
         },
-        "simulator_bins": sim_agg.round(4).to_dict(orient="records"),
+        "simulator_bins": sim_agg.round(9).to_dict(orient="records"),
     }
 
     if save:

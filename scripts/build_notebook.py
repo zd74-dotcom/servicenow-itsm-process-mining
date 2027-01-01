@@ -1,203 +1,132 @@
-"""Generate the portfolio-ready Jupyter notebook using nbformat."""
+"""Build, execute and validate the walkthrough against the local release."""
 from pathlib import Path
-import nbformat as nbf
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-NB_PATH = PROJECT_ROOT / "notebooks" / "itsm_process_mining_redesign.ipynb"
+import nbformat as nb
+from nbclient import NotebookClient
 
-nb = nbf.v4.new_notebook()
-nb.metadata["kernelspec"] = {
-    "display_name": "Python 3",
-    "language": "python",
-    "name": "python3",
-}
-nb.metadata["language_info"] = {"name": "python", "version": "3.9"}
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "notebooks" / "itsm_process_mining_redesign.ipynb"
 
-cells = [
-    nbf.v4.new_markdown_cell(
-        """# ServiceNow ITSM Process Mining, NVA Waste Quantification & Workflow Redesign
 
-**Dataset:** [Incident Event Log Dataset (ServiceNow)](https://www.kaggle.com/datasets/mexwell/incident-event-log-dataset) (UCI ML Repository #498) — **141,712 event rows** across **24,918 unique IT incidents** (36 attributes).
+def build() -> None:
+    doc = nb.v4.new_notebook(metadata={
+        "kernelspec": {"name": "python3", "language": "python", "display_name": "Python 3"}
+    })
 
-### Executive Objective
-This notebook translates raw ServiceNow audit logs into an **end-to-end operations analytics & workflow redesign case study**:
-1. **Swimlane Process Map:** Trace tickets across `End User / Caller`, `Service Desk / Intake (L1)`, `Support Groups (L2/L3)`, and `External Vendor / Problem Mgmt` using directly-follows transitions and ping-pong handoffs.
-2. **Non-Value-Added (NVA) Waste Quantification:** Measure reassignment ping-pong (`reassignment_count`), rework loops (`reopen_count`), and waiting/queue waste (`New`, `Awaiting User Info`, `Awaiting Vendor`) vs. first-pass active work (**Process Cycle Efficiency / PCE**).
-3. **Cycle Time & Redesign Model:** Isolate extra hours per reassignment/wait/reopen using HC3-robust OLS & Log-Linear regressions, then simulate a redesigned workflow (auto-routing cap `≤ 1` + user nudges + vendor escalations + QA gate) with **1,000-iteration bootstrap 95% confidence intervals**.
-4. **Operational Dashboard KPIs:** Report **Throughput**, **Utilization** (weekly active load ÷ historical P90 capacity AND time-based PCE), and **Defect Rates** (SLA breach rate & reopen rate).
-"""
-    ),
-    nbf.v4.new_code_cell(
-        """import sys
+    def add(kind: str, identifier: str, body: str) -> None:
+        factory = nb.v4.new_markdown_cell if kind == "md" else nb.v4.new_code_cell
+        doc.cells.append(factory(source=body.strip(), id=identifier))
+
+    add("md", "decision", """
+# Which ServiceNow incidents need faster triage?
+
+Test reminders for routine tickets and paging for urgent incidents separately. This notebook rebuilds the event intervals, checks them against the published summary, and replays both eligibility rules.
+
+Run `python scripts/download_data.py` and `python run_pipeline.py` from the repository root before executing these cells. The [pilot protocol](../reports/pilot_plan.md) specifies owners, measures and pause rules.
+""")
+    add("code", "reconstruct", """
 from pathlib import Path
 import json
+import sys
 import numpy as np
 import pandas as pd
 from IPython.display import display, Image
 
-# Resolve project root cleanly whether executed from notebooks/ or repo root
-CWD = Path.cwd()
-PROJECT_ROOT = CWD.parent if CWD.name == "notebooks" else CWD
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
+root = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "src" / "triage.py").is_file())
+sys.path.insert(0, str(root))
 from src.data_loader import run_data_prep
-from src.process_mining import run_process_mining
-from src.nva_analysis import run_nva_analysis
-from src.redesign_model import run_redesign_model
-from src.kpi_engine import run_kpi_engine
+from src.triage import build_triage
+from src.config import REDESIGN_SCENARIOS
+from src.redesign_model import apply_redesign_to_tickets
 
-print(f"Project root: {PROJECT_ROOT.name}")"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 1. Data Loading, ServiceNow Audit Quirks & Exact Dwell-Time Engine
+release = json.loads((root / "reports" / "executive_summary.json").read_text(encoding="utf-8"))
+events, tickets, quality = run_data_prep(save=False)
+valid = tickets[tickets.is_valid_resolved].copy()
+assert quality == release["data_quality"]
+assert len(valid) == release["headline_kpis"]["valid_resolved_tickets"]
+print(f"{len(events):,} events • {len(tickets):,} incidents • {len(valid):,} valid windows")
+print(f"{quality['excluded_missing_resolved_at']:,} missing resolution times")
+""")
+    add("md", "process", """
+## Reconcile recorded time before estimating the opportunity
 
-Key real-world ServiceNow nuances handled in `src/data_loader.py`:
-- Missing values encoded as `?` are parsed as `NaN` (notably `caused_by` 99.98%, `vendor` 99.83%, `cmdb_ci` 99.69%, `problem_id` 98.38%).
-- All 5 timestamp columns (`opened_at`, `sys_created_at`, `sys_updated_at`, `resolved_at`, `closed_at`) follow `%d/%m/%Y %H:%M` (0 parse failures).
-- **5 rows** carry anomalous `incident_state = -100` (mapped to `Unknown/System`).
-- **Auto-close lag (`closed_at - resolved_at`)** has a median of **~5 days (120.6 hrs)**; clipping every dwell interval strictly to `[opened_at, resolved_at]` prevents auto-close administrative lag from inflating resolution cycle time.
-- **Exact additive invariant:** Every ticket's mutually exclusive dwell buckets sum to `cycle_time_hrs` with **0.0 hrs** max error across all valid resolved tickets."""
-    ),
-    nbf.v4.new_code_cell(
-        """events, tickets, dq = run_data_prep(save=False)
-valid = tickets.loc[tickets["is_valid_resolved"]].copy()
+First-pass time requires an Active event. Operational time after a first resolution is rework. Terminal and unclassified states have their own bucket. The diagram includes all lane visits. The table includes only positive time inside valid opening-to-resolution windows.
+""")
+    add("code", "interval-audit", """
+display(Image(filename=str(root / release["figures"][0]), width=900))
+rows = pd.DataFrame(release["nva_summary"]["decomposition"])
+columns = rows.column.tolist()
+np.testing.assert_allclose(valid[columns].sum(axis=1), valid.cycle_time_hrs, atol=1e-8, rtol=0)
+np.testing.assert_allclose(valid[columns].sum(), rows.total_hours, atol=0.051, rtol=0)
+assert events.loc[events.dwell_bucket.eq("active_first_pass"), "incident_state"].eq("Active").all()
+assert not (valid.hrs_active_first_pass.gt(0) & ~valid.visited_active).any()
+print(rows[["component","tickets_affected","share_of_cycle_time_pct"]].to_string(index=False))
+print(f"Counter above zero: {valid.is_reassigned.sum():,}")
+print(f"At least two known groups: {valid.has_group_transfer.sum():,}")
+""")
+    add("md", "routine", """
+## Who could receive a reminder?
 
-print("=== Data Quality & Granularity Summary ===")
-summary_keys = [
-    "raw_rows", "raw_columns", "unique_tickets", "valid_resolved_tickets",
-    "excluded_missing_resolved_at", "excluded_negative_cycle_time",
-    "anomalous_state_minus_100_rows", "duplicate_number_sys_mod_count",
-    "made_sla_final_vs_all_match_rate", "dwell_invariant_max_abs_diff_hrs",
-    "dwell_invariant_pass_pct", "auto_close_lag_median_hrs",
-]
-for k in summary_keys:
-    print(f"  {k}: {dq[k]}")
+Retrospective sizing excludes tickets ever flagged P1/P2. Check whether each continuous user wait lasted beyond the first 24 hours. Count only time after that threshold. A future trial must decide using information available at enrollment.
+""")
+    add("code", "reminders", """
+triage = build_triage(events, tickets)
+assert triage == release["triage"]
+r = triage["routine"]
+print(f"{triage['user_wait_tickets']:,} incidents had positive user wait across all priorities.")
+print(f"{r['eligible']:,} of {r['tickets']:,} routine tickets qualified across {r['eligible_episodes']:,} episodes.")
+for fraction in [0.0, 0.25, 0.40, 0.55]:
+    print(f"{fraction:>4.0%} assumed reduction → {fraction*r['eligible_hours']:>10,.1f} fewer cohort hours")
+""")
+    add("md", "urgent", """
+## When could urgent paging start?
 
-print("\\nTop missing columns (%):")
-display(pd.Series(dq["top_missing_pct"], name="missing_pct").to_frame().head(10))"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 2. Swimlane Process Map, Ping-Pong Handoffs & Top Process Variants"""
-    ),
-    nbf.v4.new_code_cell(
-        """pm = run_process_mining(events, tickets, save=False)
+The first row below intentionally overlaps two time pools. Each later row adds a restriction. The last case protects all time before the first urgent signal and narrows routing to observed problem or evidence waits before a known transfer. The final priority and final group are available only in retrospect. Deadlines are illustrative. No live intervention was observed.
+""")
+    add("code", "urgent-replay", """
+u = triage["urgent"]
+assert u["at_intake"] + u["escalated"] == u["final"]
+print(f"{u['escalated']:,} of {u['final']:,} ultimately urgent incidents started at lower priority.")
+print("Assumed deadlines in hours", u["proxy_hours"])
+print(pd.DataFrame(u["cases"]).to_string(index=False))
+print("\\nMilestones for one later escalation, in hours from intake")
+print(pd.DataFrame(triage["timeline"]).to_string(index=False))
+""")
+    add("md", "sensitivity", """
+## How much does the assumed change affect a typical ticket?
 
-print("Swimlane Node Summary:")
-display(pm["swimlane_nodes"])
+The separate full-cohort model includes user, routing, vendor and rework intervals. The four pools cannot overlap. Recalculate every preset from the incident rows and compare means and medians with the published table. The 95% intervals use 1,000 paired resamples with assumptions held fixed.
+""")
+    add("code", "verify-scenarios", """
+scenarios = pd.DataFrame(release["redesign_highlights"]["all_scenarios"]).set_index("key")
+for params in REDESIGN_SCENARIOS:
+    reductions = {key: val for key, val in params.items() if key not in ("name","key","description")}
+    hours = apply_redesign_to_tickets(valid, **reductions)
+    row = scenarios.loc[params["key"]]
+    np.testing.assert_allclose([hours.mean(), np.median(hours)], [row.mean_cycle_hrs,row.median_cycle_hrs],
+                               atol=0.0051, rtol=0)
+print(scenarios[["scenario","mean_cycle_hrs","median_cycle_hrs","pct_mean_reduction"]].to_string(index=False))
+base = scenarios.loc["combined_base"]
+print(f"Modeled mean reduction {base.pct_mean_reduction:.2f}% and median reduction {base.pct_median_reduction:.2f}%.")
+print(f"{triage['opened_before_june_pct']:.2f}% opened before June 2016. Avoid annual extrapolation.")
+display(Image(filename=str(root / release["figures"][3]),width=900))
+""")
+    add("md", "limitations", """
+## Next decision
 
-print("\\nTop 10 Directed Assignment Group Handoffs (Ping-Pong Drivers):")
-display(pm["pingpong_directed"].head(10))
+Measure remaining time to reply and unwanted closures in the reminder trial. For paging, measure time from the first observable urgent event to acknowledged ownership and check ordinary queue delays. Compare the two pilots separately. Elapsed calendar time cannot be converted directly into labor hours.
 
-print("\\nTop 10 End-to-End Process Variants (Collapsed State Paths):")
-display(pm["variants"].head(10))
+Data from Amaral, Fantinato and Peres (2018), [UCI Incident Management Process Enriched Event Log](https://doi.org/10.24432/C57S4H), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Intervals, charts and scenario estimates are derived here.
+""")
+    client = NotebookClient(doc, kernel_name="python3", timeout=240,
+                            record_timing=False, allow_errors=False,
+                            resources={"metadata": {"path": str(ROOT)}})
+    client.execute()
+    nb.validate(doc)
+    OUT.parent.mkdir(exist_ok=True)
+    nb.write(doc, OUT)
+    print(f"Verified {sum(c.cell_type == 'code' for c in doc.cells)} code cells in {OUT.name}")
 
-fig_sw = PROJECT_ROOT / "reports" / "figures" / "01_swimlane_process_map.png"
-if fig_sw.exists():
-    display(Image(filename=str(fig_sw), width=950))"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 3. Non-Value-Added (NVA) Waste Quantification
 
-We quantify all three NVA waste pillars:
-1. **Queue / Waiting Waste vs. Active Work (PCE):** Active First-Pass work vs. `New`, `Awaiting User Info`, `Awaiting Vendor`, `Awaiting Problem/Evidence`, and `Rework`.
-2. **Reassignment Ping-Pong (`reassignment_count`):** Cycle time, misrouting wait, SLA breach, and reopen escalation as tickets bounce across teams.
-3. **Rework Loops (`reopen_count > 0`):** Hours and SLA penalties incurred after a rejected resolution."""
-    ),
-    nbf.v4.new_code_cell(
-        """nva = run_nva_analysis(tickets, save=False)
-
-print(f"Process Cycle Efficiency (First-Pass Active / Total Cycle Time): {nva['waiting']['pce_first_pass_pct']:.2f}%")
-print(f"Non-Value-Added (Queue + Wait + Rework) Share: {nva['waiting']['nva_share_pct']:.2f}%")
-
-print("\\nCycle Time Decomposition (All Valid Resolved Tickets):")
-display(nva["waiting"]["decomposition"])
-
-print("\\nReassignment Ping-Pong Escalation:")
-display(nva["pingpong"]["by_bucket"])
-
-print("\\nReopened vs. Not Reopened Tickets:")
-display(nva["rework"]["comparison"][["label", "ticket_count", "median_cycle_hrs", "mean_cycle_hrs", "mean_rework_hrs", "sla_breach_pct"]])
-
-for fn in ["02_nva_cycle_time_waterfall.png", "03_reassignment_pingpong_impact.png"]:
-    p = PROJECT_ROOT / "reports" / "figures" / fn
-    if p.exists():
-        display(Image(filename=str(p), width=920))"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 4. Cycle-Time Regression & Defensible Workflow Redesign Model
-
-We triangulate two independent methods:
-- **Method A (Econometric Controls):** HC3-robust Linear OLS (P99-winsorized & full sample) and Log-Linear OLS controlling for priority, contact channel, and top incident categories.
-- **Method B (Ticket-Level Counterfactual Simulator):** Directly reduces NVA wait/rework and *non-overlapping* excess misrouting wait above `max_reassignments <= 1`, strictly floored at each ticket's observed `hrs_active_first_pass`. Uncertainty is quantified via **1,000-iteration bootstrap 95% confidence intervals**."""
-    ),
-    nbf.v4.new_code_cell(
-        """redesign = run_redesign_model(tickets, n_boot=1000, save=False)
-
-print("=== Controlled OLS Regression (P99 Winsorized, HC3 Robust SEs) ===")
-win = redesign["regression_summary"]["ols_winsorized_p99"]
-logm = redesign["regression_summary"]["ols_log_linear"]
-print(f"n = {win['n_obs']:,} | P99 Cap = {redesign['regression_summary']['p99_winsor_cap_hrs']} hrs | R2 (P99 OLS) = {win['r_squared']} | R2 (Log-Linear) = {logm['r_squared']}")
-
-reg_rows = []
-for term in ["reassignment_count", "reopen_count", "has_awaiting_user", "has_awaiting_vendor", "has_awaiting_problem"]:
-    w = win["terms"][term]
-    l = logm["terms"][term]
-    reg_rows.append({
-        "driver": term,
-        "ols_p99_extra_hrs": w["coef"],
-        "ci_95_low": w["ci_low"],
-        "ci_95_high": w["ci_high"],
-        "log_linear_pct_effect": l["approx_pct_change"],
-        "p_value": w["p_value"],
-    })
-display(pd.DataFrame(reg_rows))
-
-print("\\n=== Counterfactual Redesign Scenarios (1,000-Iter Bootstrap CIs) ===")
-display(redesign["scenarios"][[
-    "scenario", "mean_cycle_hrs", "median_cycle_hrs",
-    "pct_mean_reduction", "pct_mean_ci_low", "pct_mean_ci_high",
-    "annualized_hrs_saved", "est_sla_breach_pct", "est_sla_pp_reduction",
-]])
-
-fig_rd = PROJECT_ROOT / "reports" / "figures" / "04_redesign_scenarios_ci.png"
-if fig_rd.exists():
-    display(Image(filename=str(fig_rd), width=950))"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 5. Operational Dashboard KPIs: Throughput, Utilization & Defect Rates"""
-    ),
-    nbf.v4.new_code_cell(
-        """kpis = run_kpi_engine(events, tickets, save=False)
-
-print("Headline KPIs:")
-display(pd.Series(kpis["headline"], name="value").to_frame())
-
-print("\\nKPIs by Priority:")
-display(kpis["priorities"])
-
-print("\\nTop 15 Support Groups Scorecard:")
-display(kpis["groups"].loc[kpis["groups"]["assignment_group"] != "Unassigned"].head(15))
-
-for fn in ["05_kpi_throughput_defects_trend.png", "06_group_utilization_defect_matrix.png"]:
-    p = PROJECT_ROOT / "reports" / "figures" / fn
-    if p.exists():
-        display(Image(filename=str(p), width=950))"""
-    ),
-    nbf.v4.new_markdown_cell(
-        """## 6. Executive Recommendations & Interview Talking Points
-
-1. **Fix Intake Routing First (Highest Leverage on SLA & Cycle Time):** Nearly half of resolved incidents are reassigned at least once, and multi-hop tickets (`≥2`) incur steeply higher cycle times and SLA breaches. Deploying rule/ML intake classification on `category`, `subcategory`, and `u_symptom` to cap reassignments at `≤1` addresses the core ping-pong loop.
-2. **Eliminate Passive Waiting in `Awaiting User Info` (Largest Single NVA Bucket):** Nearly 30% of all elapsed resolution hours sit idle waiting for caller input. Mandatory intake symptom checklists + automated 24h/48h follow-up nudges shrink idle wait without adding analyst headcount.
-3. **Prioritize Critical/High SLA Governance:** Over **98% of P1 Critical and P2 High** tickets breached SLA (`made_sla = False`), signaling urgent need for priority-tiered triage alerts, swarm escalation, and SLA target calibration.
-4. **Target Rework & Overloaded Groups:** Deploy pre-closure QA checklists & KB article prompts in the highest-reopen support groups and rebalance intake load away from groups operating above **85% of historical P90 weekly capacity**.
-5. **Interactive Deliverable:** Open `dashboard/index.html` locally in any browser for the full offline interactive Swimlane Map, Sankey flow, NVA diagnostics, and live Redesign Simulator sliders."""
-    ),
-]
-
-nb.cells = cells
-NB_PATH.parent.mkdir(parents=True, exist_ok=True)
-with open(NB_PATH, "w", encoding="utf-8") as f:
-    nbf.write(nb, f)
-
-print(f"Wrote notebook -> {NB_PATH} ({len(cells)} cells)")
+if __name__ == "__main__":
+    build()

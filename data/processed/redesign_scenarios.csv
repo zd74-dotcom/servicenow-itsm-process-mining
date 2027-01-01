@@ -1,9 +1,9 @@
-key,scenario,description,mean_cycle_hrs,median_cycle_hrs,p90_cycle_hrs,pct_mean_reduction,pct_mean_ci_low,pct_mean_ci_high,pct_median_reduction,pct_median_ci_low,pct_median_ci_high,total_hrs_saved,annualized_hrs_saved,annualized_wait_yr_equiv,est_sla_breach_pct,est_sla_pp_reduction,est_breaches_avoided
-baseline,Baseline (As-Is),Current observed ServiceNow resolution process.,178.17,22.1,381.55,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.00,38.22,0.0,0
-lever_routing,Lever 1: Auto-Routing (Cap <= 1),ML/rule-based intake routing capping reassignments at <= 1 (80% capture of excess misrouting wait).,170.67,21.15,360.56,4.21,3.82,4.64,4.3,3.01,5.57,175203.5,181283.5,20.69,37.81,0.42,97
-lever_user_nudge,Lever 2: User Follow-Up Nudges,Automated intake checklists & 24h/48h user follow-up nudges reducing Awaiting User Info wait by 40%.,157.37,20.08,340.43,11.67,11.05,12.3,9.13,6.58,10.25,485885.9,502747.4,57.39,37.53,0.7,163
-lever_vendor,Lever 3: Vendor SLA Escalation,Automated vendor SLA alerts & escalation reducing Awaiting Vendor wait by 25%.,175.3,22.08,381.07,1.61,1.34,1.89,0.08,0.0,0.23,67106.4,69435.2,7.93,38.22,0.0,1
-lever_rework,Lever 4: Resolution QA Gate,Pre-closure QA checklist & KB article link requirement reducing rework loop time by 35%.,176.65,21.98,376.57,0.85,0.71,1.0,0.53,0.15,1.08,35466.9,36697.7,4.19,38.18,0.05,11
-combined_conservative,Combined: Conservative,Low-end adoption across all 4 workflow levers.,157.34,20.01,338.61,11.69,11.23,12.19,9.45,7.79,10.25,486757.8,503649.5,57.49,37.69,0.53,124
-combined_base,Combined: Base (Recommended),"Target rollout across intake routing, user nudges, vendor escalations, and QA gate.",146.7,19.08,322.55,17.66,16.98,18.32,13.68,11.76,14.84,735222.0,760736.1,86.84,36.91,1.32,308
-combined_optimistic,Combined: Optimistic,High-maturity automation & full SOP adherence across all 4 levers.,136.64,18.48,301.44,23.31,22.48,24.13,16.37,14.53,18.07,970231.2,1003900.7,114.60,35.62,2.6,608
+key,scenario,description,mean_cycle_hrs,median_cycle_hrs,p90_cycle_hrs,pct_mean_reduction,pct_mean_ci_low,pct_mean_ci_high,pct_median_reduction,pct_median_ci_low,pct_median_ci_high,total_hrs_saved
+baseline,Baseline (As-Is),Recorded elapsed time in this historical incident log.,178.17,22.1,381.55,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+lever_routing,Routing review,"Reduce eligible pre-final-group queue and other waiting time above one reassignment, with 80% capture.",174.29,21.4,366.45,2.18,1.89,2.47,3.19,1.9,3.86,90585.5
+lever_user_nudge,User reminder after 24h,Model 40% less remaining time after hour 24 of each uninterrupted user wait.,159.3,22.1,343.53,10.59,9.98,11.2,0.0,0.0,0.0,440979.9
+lever_vendor,Vendor escalation,Automated vendor SLA alerts & escalation reducing Awaiting Vendor wait by 25%.,175.3,22.08,381.07,1.61,1.34,1.89,0.08,0.0,0.23,67106.4
+lever_rework,Rework review,Pre-closure QA checklist & KB article link requirement reducing rework loop time by 35%.,177.43,22.06,380.18,0.42,0.31,0.54,0.18,0.0,0.57,17440.8
+combined_conservative,Combined conservative,Lower assumed reductions across four stages.,161.32,21.55,353.4,9.46,9.04,9.88,2.49,1.51,3.14,393781.6
+combined_base,Combined base,Combine four assumed changes across the full historical cohort.,151.8,21.33,336.58,14.8,14.16,15.44,3.47,2.21,4.21,616112.6
+combined_optimistic,Combined optimistic,Upper sensitivity case across four stages.,142.52,21.24,317.19,20.01,19.21,20.8,3.91,2.78,4.9,832782.1

@@ -117,12 +117,25 @@ def load_raw_events(path: Path = RAW_CSV_PATH) -> Tuple[pd.DataFrame, Dict[str, 
     return df, dq_events
 
 
+def reminder_tail(events: pd.DataFrame, threshold: float = 24.0) -> pd.Series:
+    """Only time left after the first reminder in each uninterrupted user-wait episode."""
+    waiting = events.dwell_bucket.eq("awaiting_user")
+    boundary = events.number.ne(events.number.shift()) | waiting.ne(waiting.shift())
+    episode = boundary.cumsum()
+    # The first audit entry can postdate intake. Credit starts only after a visible event.
+    first = events.sys_updated_at.groupby(episode).transform("first")
+    start = events.interval_start.groupby(episode).transform("first")
+    trigger = first.where(first >= start, start) + pd.to_timedelta(threshold, unit="h")
+    tail = (events.interval_end - trigger).dt.total_seconds() / 3600
+    return tail.clip(lower=0.0, upper=events.dwell_hrs_res).fillna(0.0).where(waiting, 0.0)
+
+
 def compute_event_intervals(events: pd.DataFrame) -> pd.DataFrame:
     """Attach exact resolution-window-clipped dwell times to every event row.
 
     For each ticket:
       - Interval i spans [start_i, end_i] where:
-          start_0 = min(opened_at, sys_updated_at_0) (anchored at opened_at)
+          start_0 = opened_at (first recorded state is carried back to intake)
           start_i = sys_updated_at_i  for i > 0
           end_i   = sys_updated_at_{i+1} (or resolved_at for the last event)
       - All intervals are clipped to [opened_at, resolved_at] so post-resolution
@@ -137,7 +150,6 @@ def compute_event_intervals(events: pd.DataFrame) -> pd.DataFrame:
     g = ev.groupby("number", sort=False)
 
     # Start of each event's state interval
-    prev_updated = g["sys_updated_at"].shift(1)
     next_updated = g["sys_updated_at"].shift(-1)
     is_first = ev["event_idx"] == 0
 
@@ -221,30 +233,26 @@ def compute_event_intervals(events: pd.DataFrame) -> pd.DataFrame:
         & (ev["event_idx"] < ev["first_final_group_idx"])
     )
 
-    # Tag mutually exclusive additive dwell bucket per interval (sums EXACTLY to cycle_time_hrs!)
+    # Terminal/unknown time is never Active or rework. Only explicit operational
+    # states after an earlier Resolved event enter the rework bucket.
     state = ev["incident_state"]
-    bucket = np.where(
-        ev["is_rework_interval"],
-        "rework",
-        np.where(
-            state == "Awaiting User Info",
-            "awaiting_user",
-            np.where(
-                state == "Awaiting Vendor",
-                "awaiting_vendor",
-                np.where(
-                    state.isin(["Awaiting Problem", "Awaiting Evidence", "Unknown/System"]),
-                    "awaiting_other",
-                    np.where(
-                        state == "New",
-                        "new",
-                        "active_first_pass",
-                    ),
-                ),
-            ),
-        ),
+    known = state.isin(["Active", "New", "Awaiting User Info", "Awaiting Vendor",
+                        "Awaiting Problem", "Awaiting Evidence"])
+    ev["is_rework_interval"] &= known
+    ev["dwell_bucket"] = np.select(
+        [ev.is_rework_interval, state.eq("Active"), state.eq("New"),
+         state.eq("Awaiting User Info"), state.eq("Awaiting Vendor"),
+         state.isin(["Awaiting Problem", "Awaiting Evidence"])],
+        ["rework", "active_first_pass", "new", "awaiting_user",
+         "awaiting_vendor", "awaiting_other"],
+        default="administrative",
     )
-    ev["dwell_bucket"] = bucket
+    ev["reminder_eligible_hrs"] = reminder_tail(ev)
+    # A positive counter alone is not a recorded cross-group transfer.
+    multiple = ev.groupby("number").assignment_group.transform("nunique").gt(1)
+    route = (ev.is_pre_resolving_group & multiple & ev.assignment_group.notna()
+             & ev.dwell_bucket.isin(["new", "awaiting_other"]))
+    ev["routing_eligible_hrs"] = ev.dwell_hrs_res.where(route, 0.0)
     ev = ev.drop(columns=["final_assignment_group_tmp"])
     return ev
 
@@ -270,6 +278,7 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
                 "awaiting_vendor",
                 "awaiting_other",
                 "rework",
+                "administrative",
             ],
             fill_value=0.0,
         )
@@ -281,11 +290,18 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
                 "awaiting_vendor": "hrs_awaiting_vendor",
                 "awaiting_other": "hrs_awaiting_other",
                 "rework": "hrs_rework",
+                "administrative": "hrs_administrative",
             }
         )
     )
 
-    # Misrouting wait: hours strictly before first reaching final resolving group
+    # Only two mutually exclusive savings pools derive from routing and reminders.
+    eligible = ev.groupby("number")[["reminder_eligible_hrs", "routing_eligible_hrs"]].sum()
+    eligible["hrs_active_total"] = (ev.dwell_hrs_res.where(ev.incident_state.eq("Active"), 0.0)
+                                    .groupby(ev.number).sum())
+    eligible["missing_group_events"] = ev.assignment_group.isna().groupby(ev.number).sum()
+    # Broad exposure used only for the diagnostic sensitivity case.
+
     misroute_hrs = (
         ev.loc[ev["is_pre_resolving_group"]]
         .groupby("number")["dwell_hrs_res"]
@@ -383,6 +399,7 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
     tickets = (
         tickets.join(dwell_pivot, how="left")
         .join(misroute_hrs, how="left")
+        .join(eligible, how="left")
         .join(state_flags, how="left")
         .join(first_nonnull_grp, how="left")
         .join(last_nonnull_grp, how="left")
@@ -418,7 +435,6 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
         + tickets["hrs_awaiting_vendor"]
         + tickets["hrs_awaiting_other"]
     )
-    tickets["hrs_active_total"] = tickets["hrs_active_first_pass"] + tickets["hrs_rework"]
     tickets["hrs_sum_check"] = (
         tickets["hrs_new"]
         + tickets["hrs_active_first_pass"]
@@ -426,10 +442,11 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
         + tickets["hrs_awaiting_vendor"]
         + tickets["hrs_awaiting_other"]
         + tickets["hrs_rework"]
+        + tickets["hrs_administrative"]
     )
     tickets["dwell_sum_abs_diff"] = (tickets["hrs_sum_check"] - tickets["cycle_time_hrs"]).abs()
 
-    # Exact time-based Process Cycle Efficiency (guarded for 0-hour tickets)
+    # Legacy pce field denotes the recorded first-pass share only.
     tickets["pce_first_pass"] = np.where(
         tickets["cycle_time_hrs"] > 0,
         tickets["hrs_active_first_pass"] / tickets["cycle_time_hrs"],
@@ -437,6 +454,7 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
     )
     tickets["reassignment_bucket"] = [bucket_reassignments(x) for x in tickets["reassignment_count"].values]
     tickets["is_reopened"] = tickets["reopen_count"] > 0
+    tickets["has_group_transfer"] = tickets["distinct_groups_touched"].gt(1)
     tickets["is_reassigned"] = tickets["reassignment_count"] > 0
     tickets["is_fgr"] = (tickets["reassignment_count"] == 0) & (tickets["reopen_count"] == 0)
     tickets["opened_week"] = tickets["opened_at"].dt.normalize() - pd.to_timedelta(
@@ -468,6 +486,15 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
             "auto_close_lag_mean_hrs": round(float(valid["auto_close_lag_hrs"].mean()), 2),
             "reopened_tickets_count": int(valid["is_reopened"].sum()),
             "reopened_rate_pct": round(float(valid["is_reopened"].mean() * 100.0), 2),
+            "group_transfer_tickets": int(valid.has_group_transfer.sum()),
+            "group_transfer_pct": round(float(valid.has_group_transfer.mean() * 100), 2),
+            "partial_group_records": int(valid.missing_group_events.gt(0).sum()),
+            "no_known_group": int(valid.distinct_groups_touched.eq(0).sum()),
+            "first_pass_no_active": int((valid.hrs_active_first_pass.gt(0) & ~valid.visited_active).sum()),
+            "user_wait_pct": round(100 * valid.hrs_awaiting_user.sum() / valid.cycle_time_hrs.sum(), 2),
+            "new_pct": round(100 * valid.hrs_new.sum() / valid.cycle_time_hrs.sum(), 2),
+            "external_wait_pct": round(100 * (valid.hrs_awaiting_vendor + valid.hrs_awaiting_other).sum() / valid.cycle_time_hrs.sum(), 2),
+            "phone_pct": round(100 * tickets.contact_type.str.lower().eq("phone").mean(), 2),
             "reassigned_tickets_count": int(valid["is_reassigned"].sum()),
             "reassigned_rate_pct": round(float(valid["is_reassigned"].mean() * 100.0), 2),
             "sla_breach_tickets_count": int(valid["sla_breached"].sum()),
@@ -476,6 +503,8 @@ def build_ticket_table(events_with_intervals: pd.DataFrame, dq_events: Dict[str,
         }
     )
 
+    if gt_tol or dq["first_pass_no_active"]:
+        raise ValueError("Dwell partition failed elapsed-time or state-label checks")
     tickets_out = tickets.reset_index()
     return tickets_out, dq
 

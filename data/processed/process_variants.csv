@@ -1,6 +1,6 @@
 variant,ticket_count,median_cycle_hrs,mean_cycle_hrs,sla_breach_pct,reopen_pct,avg_reassignments,ticket_share_pct,cumulative_share_pct
 New -> Resolved -> Closed,6281,1.57,75.5,22.16,0.0,0.67,26.89,26.89
-New -> Active -> Resolved -> Closed,5492,34.53,148.73,41.39,0.0,1.33,23.51,50.4
+New -> Active -> Resolved -> Closed,5492,34.52,148.73,41.39,0.0,1.33,23.51,50.4
 Active -> Resolved -> Closed,5361,0.32,54.34,17.24,0.0,0.39,22.95,73.35
 New -> Active -> Awaiting User Info -> Resolved -> Closed,1697,189.18,345.86,71.13,0.0,1.68,7.26,80.61
 New -> Awaiting User Info -> Resolved -> Closed,1520,148.43,232.84,64.8,0.0,1.31,6.51,87.12

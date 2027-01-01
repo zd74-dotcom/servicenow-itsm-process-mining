@@ -1,0 +1,85 @@
+{
+  "terminal_hours": {
+    "Closed": 3548.03,
+    "Resolved": 51502.97,
+    "Unknown/System": 144.23
+  },
+  "user_wait_tickets": 5417,
+  "opened_before_june_pct": 98.87,
+  "routine": {
+    "tickets": 22594,
+    "eligible": 3785,
+    "eligible_episodes": 3902,
+    "eligible_hours": 1053914.95,
+    "assumed_reduction_pct": 40.0,
+    "modeled_hours": 421565.98,
+    "modeled_mean_hours_per_eligible": 111.38
+  },
+  "urgent": {
+    "final": 678,
+    "at_intake": 428,
+    "escalated": 250,
+    "above_and_flagged": 503,
+    "ever_urgent": 768,
+    "trigger_after_resolution": 0,
+    "proxy_hours": {
+      "1 - Critical": 4.0,
+      "2 - High": 12.0
+    },
+    "queue_pct": 85.0,
+    "routing_pct": 80.0,
+    "cases": [
+      {
+        "case": "Overlapping pools",
+        "crossings": 101,
+        "at_intake": 62,
+        "escalated": 39
+      },
+      {
+        "case": "Remove double counting",
+        "crossings": 85,
+        "at_intake": 54,
+        "escalated": 31
+      },
+      {
+        "case": "Wait for first P1/P2",
+        "crossings": 77,
+        "at_intake": 53,
+        "escalated": 24
+      },
+      {
+        "case": "Restrict routing to observed waits",
+        "crossings": 75,
+        "at_intake": 51,
+        "escalated": 24
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "hours": 0.0,
+      "label": "Intake",
+      "detail": "P3 recorded first"
+    },
+    {
+      "hours": 1.18,
+      "label": "First handoff",
+      "detail": "Different known group"
+    },
+    {
+      "hours": 28.9,
+      "label": "User wait",
+      "detail": "Information requested"
+    },
+    {
+      "hours": 287.78,
+      "label": "First P1/P2",
+      "detail": "Paging could start"
+    },
+    {
+      "hours": 320.08,
+      "label": "Resolution",
+      "detail": "Resolution clock stops"
+    }
+  ]
+}

@@ -8,7 +8,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config import EXECUTIVE_SUMMARY_PATH, ensure_dirs
-from src.dashboard_builder import build_dashboard
+from src.dashboard_builder import _sanitize_for_json, build_dashboard
+from src.triage import build_triage
+from src.report_generator import write_reports
 from src.data_loader import run_data_prep
 from src.kpi_engine import run_kpi_engine
 from src.nva_analysis import run_nva_analysis
@@ -34,15 +36,16 @@ def main() -> None:
         f"directed group handoff pairs, top {len(pm['variants'])} variants."
     )
 
-    print("[3/6] Quantifying Non-Value-Added (NVA) waste ...")
+    print("[3/6] Reconciling seven recorded time categories ...")
     nva = run_nva_analysis(tickets, save=True)
     print(
-        f"      PCE (first-pass active / total cycle time) = {nva['waiting']['pce_first_pass_pct']:.2f}% "
-        f"| NVA Share = {nva['waiting']['nva_share_pct']:.2f}%"
+        f"      First-pass Active / resolution time = {nva['waiting']['pce_first_pass_pct']:.2f}% "
+        f"| Other states = {nva['waiting']['nonfirst_pass_pct']:.2f}%"
     )
 
     print("[4/6] Fitting regressions & running counterfactual redesign simulator (1,000 bootstrap iters) ...")
     redesign = run_redesign_model(tickets, n_boot=1000, save=True)
+    redesign["triage"] = build_triage(events, tickets)
     sc = redesign["scenarios"]
     base_row = sc.loc[sc["key"] == "combined_base"].iloc[0]
     cons_row = sc.loc[sc["key"] == "combined_conservative"].iloc[0]
@@ -50,16 +53,16 @@ def main() -> None:
     print(
         f"      Combined Base reduction: -{base_row['pct_mean_reduction']:.2f}% "
         f"[95% CI: {base_row['pct_mean_ci_low']:.2f}% to {base_row['pct_mean_ci_high']:.2f}%] "
-        f"({base_row['annualized_hrs_saved']:,.0f} hrs/yr saved)"
+        f"({base_row['total_hrs_saved']:,.0f} modeled cohort hours)"
     )
 
-    print("[5/6] Computing dashboard KPIs (throughput, utilization, defect rates) ...")
+    print("[5/6] Computing dashboard KPIs (throughput and service quality) ...")
     kpis = run_kpi_engine(events, tickets, save=True)
     hl = kpis["headline"]
     print(
         f"      Avg Weekly Throughput: {hl['avg_weekly_throughput']:.1f} | "
         f"SLA Breach: {hl['sla_breach_pct']:.2f}% | Reopen: {hl['reopen_rate_pct']:.2f}% | "
-        f"FGR: {hl['fgr_rate_pct']:.2f}% | Overloaded Groups: {hl['overloaded_groups_count']}"
+        f"FGR: {hl['fgr_rate_pct']:.2f}% | High throughput ratios: {hl['high_ratio_groups_count']}"
     )
 
     print("[6/6] Rendering 6 publication-grade figures & interactive offline HTML dashboard ...")
@@ -69,9 +72,10 @@ def main() -> None:
     exec_summary = {
         "data_quality": dq,
         "headline_kpis": hl,
+        "triage": redesign["triage"],
         "nva_summary": {
             "pce_first_pass_pct": nva["waiting"]["pce_first_pass_pct"],
-            "nva_share_pct": nva["waiting"]["nva_share_pct"],
+            "nonfirst_pass_pct": nva["waiting"]["nonfirst_pass_pct"],
             "total_cycle_hrs": nva["waiting"]["total_cycle_hrs"],
             "total_rework_hrs": nva["rework"]["total_rework_hrs"],
             "decomposition": nva["waiting"]["decomposition"].to_dict(orient="records"),
@@ -82,7 +86,6 @@ def main() -> None:
             "base": base_row.to_dict(),
             "optimistic": opt_row.to_dict(),
             "all_scenarios": sc.to_dict(orient="records"),
-            "sla_thresholds_hrs": redesign["sla_thresholds_hrs"],
             "empirical_crosscheck": redesign["empirical_crosscheck"],
         },
         "regression_summary": redesign["regression_summary"],
@@ -90,12 +93,13 @@ def main() -> None:
         "top_variants": pm["variants"].head(5).to_dict(orient="records"),
         "priority_kpis": kpis["priorities"].to_dict(orient="records"),
         "top_groups": kpis["groups"].loc[kpis["groups"]["assignment_group"] != "Unassigned"].head(10).to_dict(orient="records"),
-        "figures": figs,
+        "figures": [f"reports/figures/{name}" for name in figs],
         "dashboard_path": str(dash_path.relative_to(PROJECT_ROOT)),
     }
 
     with open(EXECUTIVE_SUMMARY_PATH, "w", encoding="utf-8") as f:
-        json.dump(exec_summary, f, indent=2)
+        json.dump(_sanitize_for_json(exec_summary), f, indent=2, allow_nan=False)
+    write_reports(json.loads(EXECUTIVE_SUMMARY_PATH.read_text(encoding="utf-8")))
 
     print(f"\n[DONE] Saved executive summary -> {EXECUTIVE_SUMMARY_PATH}")
     print(f"[DONE] Saved {len(figs)} figures -> {PROJECT_ROOT / 'reports' / 'figures'}")
