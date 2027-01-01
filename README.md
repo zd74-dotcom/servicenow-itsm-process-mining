@@ -6,6 +6,14 @@ I reconstructed **23,362 resolved incidents** from 141,712 audit events. Waiting
 
 [Explore the dashboard](https://zd74-dotcom.github.io/servicenow-itsm-process-mining/) · [Read the decision report](reports/itsm_executive_report.md) · [See the pilot plan](reports/pilot_plan.md)
 
+<!-- research:start -->
+## Which public update interval is worth testing?
+
+22 of 47 resolved incidents with multiple posts had a public update gap over 30 minutes. A 45-minute timer would have logged 10 prompts, versus 2 at 60 minutes. **Log 60-minute reminders without sending them.**
+
+[Explore the evidence](https://zd74-dotcom.github.io/servicenow-itsm-process-mining/dashboard/research.html) · [Read the research note](research/brief.md) · [Reproduce the analysis](research/README.md) · Retrieved 2027-01-01
+<!-- research:end -->
+
 ![Pilot proposals, an incident timeline, and urgent deadline sensitivity](reports/figures/dashboard.png)
 
 ## The workflow I would test
