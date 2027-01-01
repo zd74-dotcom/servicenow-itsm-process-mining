@@ -55,6 +55,7 @@ def validate(rows, stamp, urls):
         if (set(row) != {"key", "created", "state", "impact", "updates"}
                 or not re.fullmatch("[a-z0-9]{12}", row["key"])
                 or row["state"] not in STATES or instant(row["created"]).date() > stamp
+                or utc(row["created"]) != row["created"]
                 or row["impact"] not in {"none", "minor", "major", "critical"}):
             raise ValueError("Unexpected incident metadata")
         updates = row["updates"]
@@ -62,6 +63,8 @@ def validate(rows, stamp, urls):
             raise ValueError("Resolved incident lacks a final resolution update")
         for event in updates:
             if (set(event) - {"at", "state", "created"} or event["state"] not in STATES
+                    or utc(event["at"]) != event["at"]
+                    or ("created" in event and utc(event["created"]) != event["created"])
                     or instant(event["at"]).date() > stamp
                     or instant(event.get("created", event["at"])).date() > stamp):
                 raise ValueError("Unexpected public update")
