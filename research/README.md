@@ -10,6 +10,7 @@
 - Treat only resolved incidents with multiple updates as measurable. During refresh, identify newly eligible cases including open cases that resolved. Overlapping windows share incidents. Never add their sample sizes.
 - Review unresolved cases, single updates, revisions, missing overlap and differences in duration mix. A source discontinuity requires investigation before making a trend claim.
 - Track prompts per 100 incident-hours and owner-rated usefulness. A service lead would need actual communication outcomes and escalation guardrails before sending reminders.
+- Keep the resolution-time split fixed during single-incident omissions. Inspect changes in the selected interval and keep the weekly source comparison separate from this within-window check.
 
 ## Reproduce the published decision
 

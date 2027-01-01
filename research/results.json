@@ -19,6 +19,82 @@
   "from": "2026-11-02",
   "gaps": 282,
   "headline": "22 of 47 resolved incidents with multiple posts had a public update gap over 30 minutes. A 45-minute timer would have logged 10 prompts, versus 2 at 60 minutes.",
+  "influence": {
+    "created": {
+      "10": {
+        "later_45_max": 26.323431405524996,
+        "later_45_min": 14.88413383995066,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      },
+      "100": {
+        "later_45_max": 26.323431405524996,
+        "later_45_min": 14.88413383995066,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      },
+      "20": {
+        "later_45_max": 26.323431405524996,
+        "later_45_min": 14.88413383995066,
+        "omissions_without_exposure": 0,
+        "same_choice": 46,
+        "trials": 47
+      },
+      "25": {
+        "later_45_max": 26.323431405524996,
+        "later_45_min": 14.88413383995066,
+        "omissions_without_exposure": 0,
+        "same_choice": 46,
+        "trials": 47
+      },
+      "50": {
+        "later_45_max": 26.323431405524996,
+        "later_45_min": 14.88413383995066,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      }
+    },
+    "display": {
+      "10": {
+        "later_45_max": 26.323533144618672,
+        "later_45_min": 14.884190762982843,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      },
+      "100": {
+        "later_45_max": 26.323533144618672,
+        "later_45_min": 14.884190762982843,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      },
+      "20": {
+        "later_45_max": 26.323533144618672,
+        "later_45_min": 14.884190762982843,
+        "omissions_without_exposure": 0,
+        "same_choice": 46,
+        "trials": 47
+      },
+      "25": {
+        "later_45_max": 26.323533144618672,
+        "later_45_min": 14.884190762982843,
+        "omissions_without_exposure": 0,
+        "same_choice": 46,
+        "trials": 47
+      },
+      "50": {
+        "later_45_max": 26.323533144618672,
+        "later_45_min": 14.884190762982843,
+        "omissions_without_exposure": 0,
+        "same_choice": 47,
+        "trials": 47
+      }
+    }
+  },
   "max_minutes": 79.95235,
   "open": 0,
   "sample": 50,

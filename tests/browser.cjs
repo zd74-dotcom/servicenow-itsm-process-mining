@@ -33,6 +33,9 @@ async function checkResearch(page, width) {
       const row = windows.all.find((item,i) => Math.max(...["all","earlier","later"]
         .map(k=>windows[k][i].rate))<=cap);
       assert.equal(await answer.innerText(),row ? row.minutes+" minutes" : "None fit");
+      const check=report.influence[clock][String(cap)];
+      const note=await page.locator("#stability").innerText();
+      assert(note.includes(check.trials ? check.same_choice+" of "+check.trials : "Too few"));
       await verifyLayout();
     }
   }

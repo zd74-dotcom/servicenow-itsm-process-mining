@@ -43,6 +43,30 @@ def choose(windows, cap):
     return None
 
 
+def split_replay(sequences, middle):
+    groups = {"all": sequences, "earlier": sequences[:middle], "later": sequences[middle:]}
+    return {name: [replay(s, m) for m in INTERVALS] for name, s in groups.items()}
+
+
+def influence(sequences, middle, cap=BUDGET):
+    """Leave out one incident at a time, preserving each survivor's time group."""
+    baseline = choose(split_replay(sequences, middle), cap)
+    choices, later_rates = [], []
+    for j in range(len(sequences)):
+        kept = sequences[:j] + sequences[j + 1:]
+        split = split_replay(kept, middle - int(j < middle))
+        if any(part[0]["rate"] is None for part in split.values()):
+            continue
+        choices.append(choose(split, cap))
+        later_rates.append(split["later"][INTERVALS.index(45)]["rate"])
+    return {
+        "trials": len(choices), "same_choice": choices.count(baseline),
+        "omissions_without_exposure": len(sequences) - len(choices),
+        "later_45_min": min(later_rates, default=None),
+        "later_45_max": max(later_rates, default=None),
+    }
+
+
 def analyze(rows):
     resolved = [r for r in rows if r["state"] == "resolved"]
     completed = sorted((r for r in resolved if len(r["updates"]) > 1),
@@ -50,13 +74,13 @@ def analyze(rows):
     if len(completed) < 2:
         raise ValueError("Too few resolved incidents to compare time periods")
     middle = len(completed) // 2
-    by_clock = {}
+    by_clock, robustness = {}, {}
     for clock in ("display", "created"):
         sequences = [gaps(r, clock) for r in completed]
-        cohorts = {"all": sequences, "earlier": sequences[:middle], "later": sequences[middle:]}
-        if any(sum(map(sum, s)) <= 0 for s in cohorts.values()):
+        by_clock[clock] = split_replay(sequences, middle)
+        if any(s[0]["rate"] is None for s in by_clock[clock].values()):
             raise ValueError("Need positive observed exposure in both halves")
-        by_clock[clock] = {name: [replay(s, m) for m in INTERVALS] for name, s in cohorts.items()}
+        robustness[clock] = {str(b): influence(sequences, middle, b) for b in (10, 20, 25, 50, 100)}
     options = by_clock["display"]
     selected = choose(options, BUDGET)
     first, mid, last = options["all"]
@@ -70,6 +94,7 @@ def analyze(rows):
         "gaps": sum(len(r["updates"]) - 1 for r in completed),
         "max_minutes": max(max(gaps(r)) for r in completed) / 60_000,
         "clock_changes": sum("created" in u for r in completed for u in r["updates"]),
+        "influence": robustness,
         "windows": by_clock, "budget": BUDGET, "choice": selected,
         "sensitivity": [{"cap": b, "minutes": choose(options, b)} for b in (10, 20, 25, 50, 100)],
         "decision": label,
