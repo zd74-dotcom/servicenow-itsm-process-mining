@@ -1,0 +1,5 @@
+priority,tickets_resolved,share_pct,median_cycle_hrs,mean_cycle_hrs,p90_cycle_hrs,pce_pct,sla_breach_pct,reopen_rate_pct,reassigned_pct,fgr_rate_pct,avg_reassignments
+1 - Critical,270,1.16,80.24,266.08,616.44,40.84,98.15,0.0,58.52,41.48,1.16
+2 - High,408,1.75,38.23,152.46,381.57,36.28,99.51,1.23,62.5,37.25,1.46
+3 - Moderate,22010,94.21,21.55,174.35,374.61,34.05,36.97,1.21,48.4,51.33,0.99
+4 - Low,674,2.89,5.02,283.19,502.3,14.73,18.25,0.3,43.47,56.38,0.93

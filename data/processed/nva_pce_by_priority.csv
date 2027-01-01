@@ -1,0 +1,5 @@
+priority,ticket_count,mean_cycle_hrs,median_cycle_hrs,pce_first_pass_pct,pct_awaiting_user,pct_awaiting_vendor,pct_new_queue,pct_rework,sla_breach_pct
+1 - Critical,270,266.08,80.24,40.84,42.06,2.92,9.03,4.11,98.15
+2 - High,408,152.46,38.23,36.28,21.75,0.34,35.3,1.82,99.51
+3 - Moderate,22010,174.35,21.55,34.05,27.35,6.85,27.14,2.52,36.97
+4 - Low,674,283.19,5.02,14.73,63.64,1.78,8.41,0.2,18.25

@@ -1,0 +1,21 @@
+final_assigned_to,tickets_resolved,primary_group,median_cycle_hrs,sla_breach_pct,reopen_rate_pct,pce_pct
+Resolver 13,2656,Group 70,0.28,12.35,0.19,36.17
+Resolver 17,2299,Group 70,46.42,40.97,1.78,48.35
+Resolver 194,676,Group 39,7.11,16.27,2.96,22.86
+Resolver 115,639,Group 70,27.35,37.4,3.13,27.2
+Resolver 73,484,Group 70,0.2,6.4,0.41,60.19
+Resolver 94,451,Group 64,0.08,7.98,0.0,94.82
+Resolver 57,423,Group 25,146.13,65.01,2.13,48.56
+Resolver 33,414,Group 70,0.47,22.22,0.48,52.32
+Resolver 69,405,Group 23,92.02,53.09,1.23,45.12
+Resolver 149,381,Group 70,178.73,57.48,2.62,47.34
+Resolver 28,373,Group 70,0.18,3.22,0.0,85.07
+Resolver 198,355,Group 73,97.23,54.37,2.54,57.84
+Resolver 24,340,Group 24,22.29,33.24,1.47,48.16
+Resolver 126,330,Group 70,0.91,16.36,1.21,31.0
+Resolver 215,312,Group 23,3.19,28.21,0.64,59.87
+Resolver 140,304,Group 25,72.93,41.45,1.64,36.93
+Resolver 31,293,Group 29,149.77,64.16,2.39,29.04
+Resolver 125,287,Group 25,137.67,58.19,2.09,39.46
+Resolver 236,281,Group 28,48.83,47.33,1.42,45.68
+Resolver 183,280,Group 39,22.53,30.71,3.21,28.01

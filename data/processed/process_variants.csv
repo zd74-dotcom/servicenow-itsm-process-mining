@@ -1,0 +1,13 @@
+variant,ticket_count,median_cycle_hrs,mean_cycle_hrs,sla_breach_pct,reopen_pct,avg_reassignments,ticket_share_pct,cumulative_share_pct
+New -> Resolved -> Closed,6281,1.57,75.5,22.16,0.0,0.67,26.89,26.89
+New -> Active -> Resolved -> Closed,5492,34.53,148.73,41.39,0.0,1.33,23.51,50.4
+Active -> Resolved -> Closed,5361,0.32,54.34,17.24,0.0,0.39,22.95,73.35
+New -> Active -> Awaiting User Info -> Resolved -> Closed,1697,189.18,345.86,71.13,0.0,1.68,7.26,80.61
+New -> Awaiting User Info -> Resolved -> Closed,1520,148.43,232.84,64.8,0.0,1.31,6.51,87.12
+Active -> Awaiting User Info -> Resolved -> Closed,861,198.92,444.84,75.49,0.0,1.16,3.69,90.81
+New -> Active -> Awaiting User Info -> Active -> Resolved -> Closed,299,96.13,227.95,61.2,0.0,1.87,1.28,92.09
+Resolved -> Closed,274,0.1,0.54,40.51,0.0,0.0,1.17,93.26
+New -> Awaiting User Info -> Active -> Resolved -> Closed,259,145.6,286.02,61.39,0.0,2.66,1.11,94.37
+Awaiting User Info -> Resolved -> Closed,133,184.85,360.14,68.42,0.0,0.42,0.57,94.94
+Active -> Awaiting User Info -> Active -> Resolved -> Closed,101,169.53,241.0,74.26,0.0,2.5,0.43,95.37
+New -> Active -> Awaiting Vendor -> Resolved -> Closed,85,2068.85,2298.63,97.65,0.0,2.44,0.36,95.73

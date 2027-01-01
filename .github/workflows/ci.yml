@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check Python syntax
+        run: python3 -m py_compile run_pipeline.py scripts/*.py src/*.py tests/*.py
+
+      - name: Check inline dashboard JS syntax
+        run: |
+          python3 - <<'PY'
+          import re, subprocess, tempfile
+          from pathlib import Path
+          html = Path("dashboard/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          assert len(scripts) >= 2, f"Expected >=2 inline scripts, got {len(scripts)}"
+          with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as tf:
+              tf.write(scripts[-1])
+              tf.flush()
+              res = subprocess.run(["node", "--check", tf.name], capture_output=True, text=True)
+              if res.returncode != 0:
+                  raise SystemExit(res.stderr)
+          print("Inline dashboard JS syntax OK")
+          PY
+
+      - name: Run automated data, parity & artifact tests
+        run: pytest -v tests/test_pipeline.py
