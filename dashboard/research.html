@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How often should an incident lead check in?</title>
+<style>
+:root{--ink:#102e40;--brand:#006955;--muted:#495e6a;--line:#d4dfe2;--bg:#f4f6f5;--paper:white;--warm:#ae4922}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1100px,92%);margin:auto}
+nav,footer,.spread{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:20px 0;border-bottom:1px solid #ffffff44}
+nav span,.tag{font-size:12px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+a{color:var(--brand);font-weight:650;text-underline-offset:4px}
+header{background:var(--ink);color:white;padding-bottom:65px}
+header a,header .tag{color:#a4ecdb}
+header a{text-decoration:none;font-size:14px}
+a:hover{text-decoration:underline}
+a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e49d42;outline-offset:3px}
+header .tag{margin:28px 0 6px}
+h1{font-size:clamp(30px,4.5vw,50px);max-width:950px;line-height:1.09;letter-spacing:-.038em;margin:8px 0 14px}
+#intro{color:#e4eef3;font-size:clamp(16px,1.7vw,19px);max-width:900px;margin:0}
+main.wrap{margin-top:-36px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,32px)}
+h2,h3{margin:0;line-height:1.2;letter-spacing:-.018em}
+h2{font-size:clamp(20px,2vw,24px)}
+h3{font-size:18px}
+p{margin:8px 0 0}
+.caption,small,footer{font-size:14px;color:var(--muted);line-height:1.5}
+.fields{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+label{font-size:13px;font-weight:650;display:block;flex:1 1 144px;min-width:0}
+select,input{display:block;width:100%;max-width:100%;margin-top:5px;border:1px solid #90a4ae;border-radius:6px;font:inherit;font-size:15px;color:var(--ink);background:#fcfdfd;padding:9px 8px;min-height:42px}
+.chartbox{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr);gap:30px;margin-top:28px}
+.chartbox>*{min-width:0}
+.legend{font-size:13px;display:flex;gap:10px 18px;flex-wrap:wrap;color:var(--muted);align-items:center}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:16px;height:9px;border-radius:2px;background:var(--brand)}
+.legend span+span i{background:var(--ink)}
+#bars{margin-top:15px}
+.bar{display:grid;grid-template-columns:90px 1fr 82px;align-items:center;gap:10px;font-size:14px}
+.bar+.bar{margin-top:15px}
+.bar b{font-weight:650}
+.bar div{min-width:0}
+.track{position:relative;display:block;width:100%;height:12px;background:#eef2f3;border-radius:2px}
+.track+.track{margin-top:4px}
+.fill{height:100%;border-radius:2px;background:var(--brand)}
+.track+.track .fill{background:var(--ink)}
+.values{text-align:right;font-size:13px;line-height:1.24;font-weight:650}
+.values span{display:block;color:var(--brand)}
+.note{font-size:13px;line-height:1.48;color:var(--muted);margin-top:16px}
+aside{background:#edf5f3;padding:21px;border-left:4px solid var(--brand);border-radius:0 8px 8px 0}
+aside .tag{color:var(--brand);font-size:11px}
+#answer{display:block;font-weight:720;letter-spacing:-.04em;font-size:clamp(27px,3vw,37px);line-height:1.14;margin-top:7px;overflow-wrap:anywhere}
+#why{font-size:15px}
+#error{color:#8b370e;font-weight:650}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:38px;margin:32px 0;padding:0 4px}
+.split>*{min-width:0}
+.split p{font-size:15px}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:10px 5px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);padding:18px 0 30px}
+footer div{display:flex;flex-wrap:wrap;gap:10px 18px}
+@media(max-width:780px){.chartbox,.split{grid-template-columns:1fr;gap:22px}.fields{gap:10px}.bar{grid-template-columns:74px 1fr 70px;gap:6px;font-size:13px}.values{font-size:12px}nav{padding:14px 0;gap:6px}nav span{font-size:11px}.panel{border-radius:9px}th,td{font-size:12px;padding:9px 3px}h1{margin-top:10px}}
+@media(max-width:390px){label{flex-basis:115px}select,input{font-size:14px}.bar{grid-template-columns:65px 1fr 65px}aside{padding:16px}header .tag{font-size:11px}.wrap{width:93%}}
+@media print{body,header{background:white;color:black}header a,header .tag,#intro{color:var(--ink)}.panel{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav aria-label="Project"><span>ServiceNow / Incident communications</span><a href="index.html">← Main dashboard</a></nav>
+<p class="tag" id="range"></p>
+<h1>How often should an incident lead check in?</h1><p id="intro"></p>
+</div></header>
+<main class="wrap">
+<noscript>Enable JavaScript for the interactive comparison or read the <a href="https://github.com/zd74-dotcom/servicenow-itsm-process-mining/blob/main/research/brief.md">research note</a>.</noscript>
+<section class="panel" aria-labelledby="scenario">
+<h2 id="scenario">Choose a reminder interval</h2>
+<p class="caption">Compare prompts per 100 incident-hours in the earlier and later halves of the public sample.</p>
+<div class="fields"><label>Workload limit<select id="cap">
+<option value="10">10 prompts</option><option selected value="20">20 prompts</option><option value="25">25 prompts</option><option value="50">50 prompts</option><option value="100">100 prompts</option>
+</select></label><label>Timestamp basis<select id="clock"><option value="display">Displayed time</option><option value="created">Creation time</option></select></label></div>
+<p id="error" role="alert" hidden></p>
+<div class="chartbox">
+<div>
+<div class="legend"><span><i></i>Earlier incidents</span><span><i></i>Later incidents</span></div>
+<div id="bars" role="group" aria-label="Prompt rate by interval and time period"></div>
+<p class="note" id="chartnote"></p>
+</div>
+<aside aria-live="polite" aria-atomic="true">
+<div class="tag" id="answer-label">Shortest interval within limit</div>
+<output id="answer"></output>
+<p id="why"></p>
+</aside>
+</div>
+</section>
+<section class="split">
+<div><h2>How many incidents would trigger?</h2>
+<table aria-label="How many incidents would trigger?"><thead><tr><th scope="col">Interval</th><th scope="col">Flagged</th><th scope="col">Exposed</th><th scope="col">Prompts</th></tr></thead><tbody id="table"></tbody></table>
+<p class="note" id="footnote"></p></div>
+<div><h2>Next test for the base case</h2><p id="decision" style="font-weight:700"></p><p>Keep urgent paging unchanged. Log hypothetical reminders for 30 eligible incidents. Ask owners which reminders would have helped and check for missed escalations.</p>
+<p class="caption">Public updates on GitHub Status describe communication. They cannot measure internal resolution work or customer wait time.</p></div>
+</section>
+<footer>
+<div><a href="https://github.com/zd74-dotcom/servicenow-itsm-process-mining/blob/main/research/brief.md">Research note</a>
+<a id="snapshot" href="https://github.com/zd74-dotcom/servicenow-itsm-process-mining/tree/main/research/snapshots">Source snapshot</a>
+<a href="https://github.com/zd74-dotcom/servicenow-itsm-process-mining/commits/main/research/">Version history</a></div>
+<span id="vintage"></span>
+</footer>
+</main>
+<script type="application/json" id="data">{"analyzed":47,"boundary_utc":"2026-11-19T16:37:00.866Z","budget":20,"change":"This snapshot is the baseline for the next review.","choice":60,"clock_changes":1,"decision":"Log 60-minute reminders without sending them.","evidence":{"added":50,"left_window":0,"overlap":0,"retrieved_utc":"2027-01-01","revised":0,"sha256":"edab706c99617c55f5eb0b350238dfb635921de51ed80c82467a0aab4b740efa","snapshot":"00001-2027-01-01-edab706c9961.json","vintages":1},"from":"2026-11-02","gaps":282,"headline":"22 of 47 resolved incidents with multiple posts had a public update gap over 30 minutes. A 45-minute timer would have logged 10 prompts, versus 2 at 60 minutes.","max_minutes":79.95235,"open":0,"sample":50,"sensitivity":[{"cap":10,"minutes":60},{"cap":20,"minutes":60},{"cap":25,"minutes":45},{"cap":50,"minutes":45},{"cap":100,"minutes":30}],"single":3,"through":"2026-12-31","windows":{"created":{"all":[{"exposed":39,"flagged":22,"gaps_over":49,"hours":63.155746388888886,"incidents":47,"minutes":30,"minutes_over":495.75393333333335,"prompts":51,"rate":80.75274684580805},{"exposed":28,"flagged":7,"gaps_over":10,"hours":63.155746388888886,"incidents":47,"minutes":45,"minutes_over":103.04836666666667,"prompts":10,"rate":15.833871930550597},{"exposed":21,"flagged":2,"gaps_over":2,"hours":63.155746388888886,"incidents":47,"minutes":60,"minutes_over":33.479616666666665,"prompts":2,"rate":3.166774386110119}],"earlier":[{"exposed":22,"flagged":10,"gaps_over":23,"hours":32.1404875,"incidents":23,"minutes":30,"minutes_over":194.49571666666668,"prompts":23,"rate":71.56083117905415},{"exposed":16,"flagged":2,"gaps_over":3,"hours":32.1404875,"incidents":23,"minutes":45,"minutes_over":16.337433333333333,"prompts":3,"rate":9.334021458137498},{"exposed":11,"flagged":0,"gaps_over":0,"hours":32.1404875,"incidents":23,"minutes":60,"minutes_over":0.0,"prompts":0,"rate":0.0}],"later":[{"exposed":17,"flagged":12,"gaps_over":26,"hours":31.015258888888887,"incidents":24,"minutes":30,"minutes_over":301.25821666666667,"prompts":28,"rate":90.27814373663315},{"exposed":12,"flagged":5,"gaps_over":7,"hours":31.015258888888887,"incidents":24,"minutes":45,"minutes_over":86.71093333333333,"prompts":7,"rate":22.56953593415829},{"exposed":10,"flagged":2,"gaps_over":2,"hours":31.015258888888887,"incidents":24,"minutes":60,"minutes_over":33.479616666666665,"prompts":2,"rate":6.448438838330939}]},"display":{"all":[{"exposed":39,"flagged":22,"gaps_over":49,"hours":63.15564361111111,"incidents":47,"minutes":30,"minutes_over":495.75393333333335,"prompts":51,"rate":80.75287826063332},{"exposed":28,"flagged":7,"gaps_over":10,"hours":63.15564361111111,"incidents":47,"minutes":45,"minutes_over":103.04836666666667,"prompts":10,"rate":15.833897698163396},{"exposed":21,"flagged":2,"gaps_over":2,"hours":63.15564361111111,"incidents":47,"minutes":60,"minutes_over":33.479616666666665,"prompts":2,"rate":3.166779539632679}],"earlier":[{"exposed":22,"flagged":10,"gaps_over":23,"hours":32.1404875,"incidents":23,"minutes":30,"minutes_over":194.49571666666668,"prompts":23,"rate":71.56083117905415},{"exposed":16,"flagged":2,"gaps_over":3,"hours":32.1404875,"incidents":23,"minutes":45,"minutes_over":16.337433333333333,"prompts":3,"rate":9.334021458137498},{"exposed":11,"flagged":0,"gaps_over":0,"hours":32.1404875,"incidents":23,"minutes":60,"minutes_over":0.0,"prompts":0,"rate":0.0}],"later":[{"exposed":17,"flagged":12,"gaps_over":26,"hours":31.01515611111111,"incidents":24,"minutes":30,"minutes_over":301.25821666666667,"prompts":28,"rate":90.27844289962823},{"exposed":12,"flagged":5,"gaps_over":7,"hours":31.01515611111111,"incidents":24,"minutes":45,"minutes_over":86.71093333333333,"prompts":7,"rate":22.569610724907058},{"exposed":10,"flagged":2,"gaps_over":2,"hours":31.01515611111111,"incidents":24,"minutes":60,"minutes_over":33.479616666666665,"prompts":2,"rate":6.448460207116302}]}}}</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const d = JSON.parse(el("data").textContent);
+function put(id, value) { el(id).textContent = value; }
+put("intro", d.headline);
+put("decision", d.decision);
+put("vintage", "Retrieved " + d.evidence.retrieved_utc + " UTC");
+el("snapshot").href = "https://github.com/zd74-dotcom/servicenow-itsm-process-mining/blob/main/research/snapshots/" + d.evidence.snapshot;
+function make(tag, text, cls) {
+  const item = document.createElement(tag);
+  if(text !== null) item.textContent = text;
+  if(cls) item.className = cls;
+  return item;
+}
+function table(rows) {
+  el("table").replaceChildren();
+  for(const row of rows) {
+    const tr = make("tr",null);
+    row.forEach((val,i) => tr.append(make(i ? "td" : "th",val)));
+    el("table").append(tr);
+  }
+}
+function bars(rows, format) {
+  const max = Math.max(.001, ...rows.flatMap(r => r.slice(1)));
+  el("bars").replaceChildren();
+  for(const [label, first, second] of rows) {
+    const row = make("div",null,"bar"), plot = make("div",null);
+    const values = make("div",null,"values");
+    row.append(make("b",label),plot,values);
+    for(const val of [first,second]) {
+      const track = make("div",null,"track"), fill = make("div",null,"fill");
+      fill.style.width = Math.max(0,val * 100 / max) + "%";
+      track.append(fill);
+      plot.append(track);
+    }
+    values.append(make("span",format(first)),make("div",format(second)));
+    el("bars").append(row);
+  }
+}
+function invalid(message) {
+  put("error",message);
+  el("error").hidden = !message;
+  if (message) {
+    el("bars").replaceChildren();
+    put("chartnote",""); put("answer","—"); put("why","Check the inputs above.");
+  }
+  return Boolean(message);
+}
+put("range","GitHub Status · " + d.from + " to " + d.through + " UTC");
+function update() {
+  const cap = Number(el("cap").value), sample = d.windows[el("clock").value];
+  const selected = sample.all.findIndex((row,i) =>
+    [row,sample.earlier[i],sample.later[i]].every(s => s.rate != null && s.rate <= cap));
+  const rows = sample.all.map((s,i) => [s.minutes+" min",sample.earlier[i].rate,sample.later[i].rate]);
+  bars(rows, n => n.toFixed(1));
+  put("answer",selected >= 0 ? sample.all[selected].minutes+" minutes" : "None fit");
+  put("why",selected >= 0 ? sample.all[selected].prompts + " prompts across " +
+    sample.all[selected].hours.toFixed(1) + " incident-hours. Both halves and the full sample meet the limit of " +
+    cap + " per 100 hours." : "Review the limit before testing a reminder.");
+  put("chartnote","The earlier group has " + sample.earlier[0].incidents + " incidents and the later group has " +
+    sample.later[0].incidents + ". Each real post resets the timer. No prompt fires on an exact tie.");
+  table(sample.all.map(s=>[s.minutes+" min",s.flagged+" / "+s.incidents,s.exposed,s.prompts]));
+  put("footnote","Exposed incidents lasted longer than the interval. A single gap can produce several prompts. Excluded " +
+    d.open + " unresolved and " + d.single + " single-post incidents.");
+}
+document.querySelector(".fields").addEventListener("input", update);
+update();
+</script>
+</body>
+</html>

@@ -219,7 +219,7 @@
     .journey li {grid-template-columns:86px 1fr}
     .journey li span {grid-column:2}
     .journey time:after,.journey li:before {display:none}
-    .source {display:none}
+    .source {padding:9px 10px;font-size:12px}
     .mast,.container {padding-inline:14px}
     .card {padding:16px;margin-bottom:12px}
     .section-head {gap:7px}
@@ -244,7 +244,11 @@
 <header>
   <div class="mast"><div><div class="kicker">SERVICENOW &nbsp; / &nbsp; INCIDENT OPERATIONS</div>
   <h1>Which incidents need faster triage?</h1>
-  <p id="header-sub">@@HEADER_SUB@@</p></div><a class='source' href='https://github.com/zd74-dotcom/servicenow-itsm-process-mining'>View analysis ↗</a></div>
+  <p id="header-sub">@@HEADER_SUB@@</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="source" href="research.html">Public update study →</a>
+    <a class="source" href="https://github.com/zd74-dotcom/servicenow-itsm-process-mining">View analysis ↗</a>
+  </div></div>
 </header>
 
 <div class="container">

@@ -6,6 +6,41 @@ const path = require("node:path");
 const fs = require("node:fs");
 const print = console.log;
 
+async function checkResearch(page, width) {
+  const report = JSON.parse(fs.readFileSync("research/results.json","utf8"));
+  await page.locator('a[href="research.html"]').first().click();
+  await page.waitForURL(/\/research\.html$/);
+  assert.deepEqual(JSON.parse(await page.locator("#data").textContent()),report);
+  assert.equal(await page.locator("#intro").textContent(),report.headline);
+  assert.equal(await page.locator("#decision").textContent(),report.decision);
+  assert((await page.locator("#snapshot").getAttribute("href")).endsWith(report.evidence.snapshot));
+  async function verifyLayout() {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth-window.innerWidth);
+    assert(overflow<=1,"Research overflow at " +width+ "px");
+    assert(!/NaN|Infinity|undefined|@@DATA@@/.test(await page.locator("body").innerText()));
+  }
+  await verifyLayout();
+  if (process.env.STUDY_CAPTURE && [1440,390].includes(width)) {
+    await page.screenshot({path:process.env.STUDY_CAPTURE+width+".png",fullPage:true});
+  }
+  const answer = page.locator("#answer");
+  assert.equal(await page.locator(".bar").count(),3);
+  for (const clock of ["display","created"]) {
+    await page.selectOption("#clock",clock);
+    const windows = report.windows[clock];
+    for (const cap of [10,20,25,50,100]) {
+      await page.selectOption("#cap",String(cap));
+      const row = windows.all.find((item,i) => Math.max(...["all","earlier","later"]
+        .map(k=>windows[k][i].rate))<=cap);
+      assert.equal(await answer.innerText(),row ? row.minutes+" minutes" : "None fit");
+      await verifyLayout();
+    }
+  }
+  await verifyLayout();
+  await page.locator('nav a[href="index.html"]').click();
+  await page.waitForURL(/\/index\.html$/);
+}
+
 async function checkControls(page) {
   const data = JSON.parse(fs.readFileSync("reports/executive_summary.json","utf8"));
   assert.equal(await page.locator(".journey li").count(),data.triage.timeline.length);
@@ -91,6 +126,7 @@ async function checkControls(page) {
       await page.keyboard.press("Home");
       assert.equal(await tabs.first().getAttribute("aria-selected"),"true");
       await checkControls(page);
+      await checkResearch(page, width);
       print(width, "px", count, "views checked");
       await page.close();
     }
