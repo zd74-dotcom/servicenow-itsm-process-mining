@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 from tempfile import NamedTemporaryFile
 
-from . import archive, brief, study
+from . import archive, brief, review, study
 
 HERE = archive.HERE
 ROOT = HERE.parent
@@ -61,19 +61,34 @@ Retrieved {meta['retrieved_utc']} UTC. Snapshot {meta['vintages']} has {meta['ad
             ROOT / "dashboard" / "research.html": view, readme: updated}
 
 
-def run(mode):
+def run(mode, *, as_json=False):
+    if as_json and mode != "refresh":
+        raise ValueError("Only refresh can issue an acquisition receipt")
     history = archive.read_history()
     candidate = None
     if mode == "refresh":
         guard_branch()
-        candidate = archive.acquire(history)
+        manifest = []
+        if as_json:
+            base = review.clean_base()
+            if not history:
+                raise ValueError("A refresh receipt requires a published baseline")
+            previous = history[-1]
+            for path, content in render(history).items():
+                if path.read_bytes() != content.encode():
+                    raise ValueError(f"Stale base output {path.name}")
+        candidate = archive.acquire(history, manifest=manifest)
+        if as_json and review.clean_base() != base:
+            raise ValueError("Branch changed while fetching data")
         if candidate:
             history.append(candidate[0])
-        else:
+        elif not as_json:
             print("No new observations. Keeping the last verified snapshot.")
     if not history:
         raise ValueError("No snapshots available. Start with a research branch and refresh.")
     artifacts = render(history)
+    if as_json:
+        record = review.receipt(base, previous, history[-1], manifest, review.utc_now())
     changed = {p: text for p, text in artifacts.items()
                if not p.is_file() or p.read_bytes() != text.encode()}
     if mode == "check" or (mode == "refresh" and not candidate):
@@ -91,10 +106,40 @@ def run(mode):
             staged = Path(temp.name)
             staged.chmod(0o644)
             staged.replace(path)
+    if as_json:
+        print(archive.encode(record), end="")
+        return
     print(f"{mode} OK · {history[-1]['name']} · {len(history[-1]['rows'])} observations")
 
 
-if __name__ == "__main__":
+def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=("refresh", "build", "check"))
-    run(cli.parse_args().mode)
+    commands = cli.add_subparsers(dest="mode", required=True)
+    commands.add_parser("check", help="Verify the published evidence offline")
+    commands.add_parser("build", help="Render from the local evidence")
+    refresh = commands.add_parser("refresh", help="Acquire the current public evidence")
+    refresh.add_argument("--json", action="store_true", help="Print one audit receipt on stdout")
+    verify = commands.add_parser("verify-update", help="Check one data commit from the trusted base")
+    verify.add_argument("commit", help="Full SHA of the proposed commit")
+    verify.add_argument("receipt", type=Path, help="Original JSON from the trusted refresh")
+    args = cli.parse_args()
+    if args.mode == "verify-update":
+        raw = args.receipt.read_bytes()
+        record = json.loads(raw)
+        if raw != archive.encode(record).encode():
+            raise ValueError("Expected the original, unedited JSON receipt")
+        print(archive.encode(review.verify_update(args.commit, record, render)), end="")
+    elif args.mode == "refresh" and args.json:
+        try:
+            run("refresh", as_json=True)
+        except Exception as exc:
+            # Do not include untrusted source bodies or raw error strings in a public receipt.
+            print(archive.encode({"schema": 1, "outcome": "failed", "checked_utc": review.utc_now(),
+                                  "error_type": type(exc).__name__}), end="")
+            raise SystemExit(1) from None
+    else:
+        run(args.mode)
+
+
+if __name__ == "__main__":
+    main()
