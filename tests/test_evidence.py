@@ -56,6 +56,42 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive.download("https://example.org/other-data")
 
+    def test_postmortem_keeps_the_observed_resolution_and_creates_no_new_gap(self):
+        from research import study
+
+        def event(state, at):
+            return dict(status=state, display_at=at, created_at=at, body="not retained")
+
+        start = event("investigating", "2026-05-01T10:00:00Z")
+        end = event("resolved", "2026-05-01T10:46:00Z")
+        review = event("postmortem", "2026-05-08T11:00:00Z")
+        items = [dict(id=f"{i:012d}", impact="major", created_at=start["created_at"],
+                      status="resolved", incident_updates=[end, start]) for i in range(50)]
+        feed = dict(page=dict(id="kctbh9vrtdwd"), incidents=items)
+
+        def collect():
+            return source.collect(lambda url: json.dumps(feed))
+
+        before = collect()
+        items[0].update(status="postmortem", incident_updates=[review, end, start])
+        after = collect()
+        self.validate(after)
+        self.assertEqual(after, before)
+        self.assertEqual(study.gaps(after[0]), [46 * 60_000])
+        self.assertNotIn("not retained", str(after))
+        items[0]["incident_updates"] = [review, start]
+        with self.assertRaisesRegex(ValueError, "final resolution"):
+            self.validate(collect())
+
+    def test_snapshot_rejects_fields_outside_the_timing_contract(self):
+        for at_incident in (True, False):
+            rows = deepcopy(self.rows)
+            row = next(r for r in rows if r["updates"])
+            record = row if at_incident else row["updates"][0]
+            record["body"] = "unexpected"
+            with self.assertRaises(ValueError):
+                self.validate(rows)
+
     def test_minimization_timezone_and_resolution(self):
         t = "2026-06-02T01:15:00+02:00"
         event = dict(status="resolved", display_at=t, created_at=t, body="omit text")

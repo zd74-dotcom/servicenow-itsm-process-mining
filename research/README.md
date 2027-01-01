@@ -7,6 +7,7 @@
 **Weekly** • Review the [GitHub Status rolling feed](https://www.githubstatus.com/api) while it still overlaps the prior capture. [First follow-up](https://github.com/zd74-dotcom/servicenow-itsm-process-mining/issues/3).
 
 - Fetch the 50 most recent incidents. Keep incident ID, impact, state, and UTC times for creation and updates. Exclude postmortem text and all message content. Use displayed times, then compare creation times.
+- If a postmortem replaces the incident’s status, keep the original resolution as the end of the timeline. A later review alone leaves the observations unchanged. Stop for review if the resolution post is missing.
 - Treat only resolved incidents with multiple updates as measurable. During refresh, identify newly eligible cases including open cases that resolved. Overlapping windows share incidents. Never add their sample sizes.
 - Review unresolved cases, single updates, revisions, missing overlap and differences in duration mix. A source discontinuity requires investigation before making a trend claim.
 - Track prompts per 100 incident-hours and owner-rated usefulness. A service lead would need actual communication outcomes and escalation guardrails before sending reminders.
